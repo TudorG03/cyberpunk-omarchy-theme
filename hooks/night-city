@@ -16,8 +16,8 @@ GTK4_CSS=$HOME/.config/gtk-4.0/gtk.css
 GTK3_CSS=$HOME/.config/gtk-3.0/gtk.css
 PLUGINS=(nightcity.font nightcity.scanner nightcity.holocall nightcity.logo nightcity.workspaces nightcity.gig nightcity.clock nightcity.radio nightcity.cyberware nightcity.osd nightcity.gigs nightcity.sfx nightcity.districts nightcity.deck)
 THEME=$1
-ROLE=enter
-[[ $(basename "$0") == *exit* ]] && ROLE=exit
+ROLE="enter"
+[[ $(basename "$0") == *exit* ]] && ROLE="exit"
 
 write_config() {
   local tmp

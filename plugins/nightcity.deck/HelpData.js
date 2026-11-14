@@ -23,6 +23,8 @@ function entries(bin) {
     { cat: "DECK", keys: [">"], title: "Run a command", desc: "> htop runs it in a new terminal that stays open until you press a key.", tags: "shell terminal execute icebreaker" },
     { cat: "DECK", keys: ["+"], title: "Journal prefix", desc: "+25 deliver the shard posts a 25 minute reminder as a gig.", tags: "reminder timer todo" },
     { cat: "DECK", keys: ["\""], title: "Stash prefix", desc: "\"invoice filters clipboard history.", tags: "clipboard paste copied" },
+    { cat: "DECK", keys: ["~"], title: "Request a song", desc: "~never fade away searches Spotify for tracks, artists, albums and playlists; Enter plays the pick in the Spotify app, Ctrl+Enter opens it on the web. Typing in the radio tab does the same.", tags: "spotify music search play radio" },
+    { cat: "DECK", keys: ["RADIO"], title: "Spotify search setup", desc: "Needs a free Spotify developer app: put SPOTIFY_CLIENT_ID and SPOTIFY_CLIENT_SECRET in ~/.config/omarchy/spotify.env. Without it, the request line still opens the search in the Spotify app.", tags: "spotify api keys credentials", cmd: ["xdg-open", "https://developer.spotify.com/dashboard"] },
     { cat: "DECK", keys: ["?"], title: "Help prefix", desc: "?scan searches this help.", tags: "help shortcuts" },
     { cat: "DECK", keys: ["INVENTORY"], title: "Item rarity", desc: "Launching an app raises its tier: common, uncommon (1 use), rare (4), epic (12), legendary (30). Frequent apps also rank higher.", tags: "apps launcher usage" },
     { cat: "DECK", keys: ["CHARACTER"], title: "Perk tree", desc: "Every diamond is a real toggle; lit means on. Jack out (lock, log out, reboot, flatline) asks for a second Enter.", tags: "toggles settings power shutdown" },

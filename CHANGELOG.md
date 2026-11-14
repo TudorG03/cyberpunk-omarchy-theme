@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.0
+
+- The radio tab searches Spotify. Type there, or use `~` from any tab, then press Enter to play a track,
+  artist, album or playlist in the Spotify app. `Ctrl+Enter` opens the pick on the web. Search needs a free
+  Spotify developer app; see the README.
+
 ## 1.0.0
 
 First public release.

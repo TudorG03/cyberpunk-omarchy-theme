@@ -69,10 +69,26 @@ A full-screen hub menu in place of a launcher. `Tab` / `Shift+Tab` or `Ctrl+1-9`
 - **Crafting:** sums, percentages, unit and base conversions. Enter copies the result.
 - **Stash:** clipboard history sorted into links, paths, code, colours, text and images. Enter copies, `Ctrl+Enter` pastes.
 - **Radio:** the car-radio screen for whatever is playing, with every running player as a station.
+  Type to request a song: it searches Spotify for tracks, artists, albums and playlists, Enter plays the pick
+  in the Spotify app and `Ctrl+Enter` opens it on the web. See [Spotify search](#spotify-search).
 - **Database:** files, `!g` `!yt` `!gh` `!w` `!aw` `!r` web searches, and `> command` to run something in a terminal.
 - **Help:** every shortcut, option and binding, fuzzy searchable. Enter runs entries that have an action.
 
-Prefixes jump to a tab: `=` crafting, `@` map, `/` files, `!` web, `>` run, `+` journal, `"` stash, `?` help.
+Prefixes jump to a tab: `=` crafting, `@` map, `/` files, `!` web, `>` run, `+` journal, `"` stash, `~` radio, `?` help.
+
+### Spotify search
+
+The radio's search uses the Spotify Web API, which needs a free developer app. Create one on the
+[Spotify developer dashboard](https://developer.spotify.com/dashboard) with any name, the redirect URI
+`http://127.0.0.1:8888/callback` and Web API ticked. Then put its keys in `~/.config/omarchy/spotify.env`:
+
+```bash
+SPOTIFY_CLIENT_ID=...
+SPOTIFY_CLIENT_SECRET=...
+```
+
+The keys stay on your machine and only go to Spotify's token endpoint. Without them, the radio still offers to
+run the search inside the Spotify app. Playing needs the Spotify desktop app; without it, the pick opens on the web.
 
 ### The HUD
 

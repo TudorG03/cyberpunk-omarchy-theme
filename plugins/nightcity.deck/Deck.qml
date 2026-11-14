@@ -12,7 +12,7 @@ import "Programmer.js" as Programmer
 // NC//DECK: one panel for everything, laid out like the game's hub menu.
 // Tabs: INVENTORY (apps), JOURNAL (gigs, messages), MAP (workspaces, windows),
 // CHARACTER (stats, perk tree of toggles), CRAFTING (maths), STASH (clipboard),
-// RADIO (now playing), DATABASE (files, web, commands), HELP (every shortcut, fuzzy search).
+// RADIO (now playing, Spotify requests), DATABASE (files, web, commands), HELP (every shortcut, fuzzy search).
 // Payload: {"tab": "map"} opens on a tab.
 Item {
   id: root
@@ -48,7 +48,7 @@ Item {
   readonly property string themeBin: home + "/.config/omarchy/themes/night-city/bin/"
 
   // Query without its routing prefix.
-  readonly property string term: /^[=@+\/"?]/.test(query) ? query.substring(1).trim() : query.trim()
+  readonly property string term: /^[=@+\/"?~]/.test(query) ? query.substring(1).trim() : query.trim()
 
   // ----------------------------------------------------------------- data
   property var stats: ({})
@@ -211,6 +211,7 @@ Item {
     else if (c === "+") tab = tabIndex("journal")
     else if (c === "\"") tab = tabIndex("stash")
     else if (c === "?") tab = tabIndex("help")
+    else if (c === "~") tab = tabIndex("radio")
     else if (tab === 0 && craft(query) !== null) { autoCraft = true; tab = tabIndex("crafting") }
     else if (autoCraft && query === "") { autoCraft = false; tab = 0 }
   }

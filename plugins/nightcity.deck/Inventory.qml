@@ -11,7 +11,7 @@ Item {
   Pal { id: pal }
 
   readonly property bool wantsHorizontal: true
-  readonly property string placeholder: "SEARCH INVENTORY  //  = CRAFT   @ MAP   / FILES   ! WEB   > RUN   + GIG   \" STASH   ? HELP"
+  readonly property string placeholder: "SEARCH INVENTORY  //  = CRAFT   @ MAP   / FILES   ! WEB   > RUN   + GIG   \" STASH   ~ RADIO   ? HELP"
   readonly property var hints: [["↵", "USE ITEM"], ["← → ↑ ↓", "SELECT"], ["TAB", "NEXT TAB"]]
 
   property int sel: 0

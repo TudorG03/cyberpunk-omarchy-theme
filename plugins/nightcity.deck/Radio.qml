@@ -1,5 +1,6 @@
 import QtQuick
 import Quickshell
+import Quickshell.Io
 import Quickshell.Services.Mpris
 import qs.Commons
 import "../nightcity-kit"
@@ -7,14 +8,19 @@ import "../nightcity-kit/Stations.js" as Stations
 
 // RADIO: what's playing, as the car radio screen. Cover, station, seekable
 // progress, transport, shuffle and loop, and every running player as a station.
+// Typing opens the request line: Spotify search, Enter plays the pick.
 Item {
   id: r
   property var deck: null
   Pal { id: pal }
 
-  readonly property bool wantsHorizontal: true
-  readonly property string placeholder: "RADIO  //  ↵ PLAY/PAUSE   ← → TRACK   ↑ ↓ STATION"
-  readonly property var hints: [["↵", "PLAY / PAUSE"], ["← →", "PREV / NEXT"], ["↑ ↓", "STATION"], ["CTRL ← →", "SEEK 10S"]]
+  readonly property string terms: deck ? deck.term : ""
+  readonly property bool searching: terms !== ""
+  readonly property bool wantsHorizontal: !searching
+  readonly property string placeholder: "RADIO  //  TYPE TO REQUEST A SONG ON SPOTIFY   ↵ PLAY/PAUSE   ← → TRACK   ↑ ↓ STATION"
+  readonly property var hints: searching
+    ? [["↵", "PLAY"], ["↑ ↓", "SELECT"], ["CTRL ↵", "OPEN ON THE WEB"], ["ESC", "BACK TO RADIO"]]
+    : [["↵", "PLAY / PAUSE"], ["← →", "PREV / NEXT"], ["↑ ↓", "STATION"], ["CTRL ← →", "SEEK 10S"], ["~", "REQUEST"]]
 
   readonly property var players: Mpris.players ? Mpris.players.values.filter(function(p) { return p.trackTitle || p.isPlaying }) : []
   property int chosen: -1
@@ -42,12 +48,16 @@ Item {
   }
 
   function move(dx, dy) {
+    if (searching) { pick(dy); return }
     if (!player) return
     if (dy !== 0 && players.length > 1) { chosen = Math.max(0, Math.min(players.length - 1, playerIndex + dy)); return }
     if (dx > 0 && player.canGoNext) player.next()
     if (dx < 0 && player.canGoPrevious) player.previous()
   }
-  function activate(alt) { if (player && player.canTogglePlaying) player.togglePlaying() }
+  function activate(alt) {
+    if (searching) { request(alt); return }
+    if (player && player.canTogglePlaying) player.togglePlaying()
+  }
 
   // Ctrl+arrows seek; the deck routes plain arrows to move().
   function seek(delta) { if (player && player.canSeek) player.seek(delta) }
@@ -57,17 +67,327 @@ Item {
     function onOpenedChanged() { if (r.deck.opened) r.chosen = -1 }
   }
 
+  // ------------------------------------------------------- request line
+  readonly property string script: Qt.resolvedUrl("spotify.sh").toString().replace("file://", "")
+  readonly property var kinds: ({ track: "TRACKS", artist: "ARTISTS", album: "ALBUMS", playlist: "PLAYLISTS" })
+  property var answer: null
+  property int sel: 0
+
+  onTermsChanged: {
+    sel = 0
+    if (searching) lookupDelay.restart()
+  }
+  Timer {
+    id: lookupDelay
+    interval: 280
+    onTriggered: if (r.searching) lookup.fetch(r.terms)
+  }
+  Process {
+    id: lookup
+    property string key: ""
+    function fetch(text) {
+      running = false
+      key = text
+      command = [r.script, "search", text]
+      running = true
+    }
+    stdout: StdioCollector {
+      onStreamFinished: {
+        var parsed = null
+        try { parsed = JSON.parse(text) } catch (e) {}
+        r.answer = parsed && parsed.items ? { key: lookup.key, items: parsed.items }
+          : { key: lookup.key, error: parsed && parsed.error ? parsed.error : "failed" }
+      }
+    }
+  }
+
+  // Header rows between the kinds; only results are selectable.
+  readonly property var rows: {
+    if (!searching) return []
+    var found = answer && answer.key === terms ? answer : null
+    var out = []
+    if (!found) out.push({ kind: "status", title: "SCANNING FREQUENCIES…" })
+    else if (found.error === "setup") out.push({ kind: "setup", title: "LINK A SPOTIFY DEVELOPER APP", url: "https://developer.spotify.com/dashboard" })
+    else if (found.error) out.push({ kind: "status", title: "NO CARRIER  //  SPOTIFY DID NOT ANSWER" })
+    else {
+      var last = ""
+      found.items.forEach(function(item) {
+        if (item.type !== last) { out.push({ kind: "header", title: kinds[item.type] }); last = item.type }
+        out.push({ kind: "result", item: item })
+      })
+      if (found.items.length === 0) out.push({ kind: "status", title: "DEAD AIR  //  NOTHING MATCHES" })
+    }
+    out.push({ kind: "app", title: "SEARCH “" + terms + "” IN SPOTIFY", uri: "spotify:search:" + encodeURIComponent(terms) })
+    return out
+  }
+  readonly property var selectable: rows.map(function(row, i) { return row.kind === "header" || row.kind === "status" ? -1 : i }).filter(function(i) { return i >= 0 })
+  readonly property int selRow: selectable.length ? selectable[Math.min(sel, selectable.length - 1)] : -1
+  readonly property var current: selRow >= 0 ? rows[selRow] : null
+  onRowsChanged: if (selectable && sel >= selectable.length) sel = 0
+
+  function pick(dy) {
+    if (!selectable.length) return
+    sel = Math.max(0, Math.min(selectable.length - 1, sel + dy))
+    results.positionViewAtIndex(selRow, ListView.Contain)
+  }
+
+  function webUrl(row) {
+    if (row.kind === "result") return row.item.url || ""
+    if (row.kind === "app") return "https://open.spotify.com/search/" + encodeURIComponent(terms)
+    return row.url || ""
+  }
+
+  function request(alt) {
+    var row = current
+    if (!row) return
+    if (row.kind === "setup" || alt) {
+      var url = webUrl(row)
+      if (url) deck.dismiss(function() { Quickshell.execDetached(["xdg-open", url]) })
+      return
+    }
+    Quickshell.execDetached([script, "play", row.kind === "result" ? row.item.uri : row.uri])
+    deck.sfx("blip")
+    chosen = -1
+    deck.setQuery("")
+  }
+
+  function count(n) { return Number(n).toLocaleString(Qt.locale("en_US"), "f", 0) }
+
+  Item {
+    visible: r.searching
+    anchors.fill: parent
+
+    ListView {
+      id: results
+      width: parent.width - card.width - 48
+      height: parent.height
+      clip: true
+      model: r.rows
+      boundsBehavior: Flickable.StopAtBounds
+      delegate: Item {
+        id: row
+        required property var modelData
+        required property int index
+        readonly property bool chosen: index === r.selRow
+        readonly property bool pickable: modelData.kind !== "header" && modelData.kind !== "status"
+        width: results.width
+        height: modelData.kind === "header" ? 46 : (modelData.kind === "result" ? 72 : 60)
+
+        // Section header.
+        Item {
+          visible: row.modelData.kind === "header"
+          anchors.fill: parent
+          Label { y: 16; text: row.modelData.title || ""; color: pal.red; font.weight: Font.Bold; font.pixelSize: 17; font.letterSpacing: 4 }
+          Rectangle { y: parent.height - 6; width: parent.width; height: 1; color: pal.redLine }
+        }
+
+        Label {
+          visible: row.modelData.kind === "status"
+          anchors.verticalCenter: parent.verticalCenter
+          text: row.modelData.title || ""
+          color: pal.redDim
+          font.pixelSize: 20
+          font.letterSpacing: 4
+        }
+
+        Item {
+          visible: row.pickable
+          y: 4
+          width: parent.width
+          height: parent.height - 8
+          Chamfer {
+            anchors.fill: parent
+            cut: 10
+            fill: row.chosen ? Qt.rgba(1, 0.38, 0.345, 0.12) : Qt.rgba(0.06, 0.05, 0.07, 0.8)
+            stroke: row.chosen ? pal.cyan : (rowMouse.containsMouse ? pal.red : pal.redFaint)
+          }
+          Rectangle {
+            id: thumb
+            x: 10
+            anchors.verticalCenter: parent.verticalCenter
+            width: parent.height - 16; height: width
+            color: pal.redDeep
+            Label {
+              anchors.centerIn: parent
+              visible: thumbImage.status !== Image.Ready
+              text: row.modelData.kind === "result" ? "♪" : (row.modelData.kind === "setup" ? "!" : "⌕")
+              color: pal.red
+              font.pixelSize: 22
+            }
+            Image {
+              id: thumbImage
+              anchors.fill: parent
+              source: row.modelData.kind === "result" ? (row.modelData.item.thumb || "") : ""
+              fillMode: Image.PreserveAspectCrop
+              asynchronous: true
+              sourceSize: Qt.size(128, 128)
+            }
+            Rectangle { anchors.fill: parent; color: "transparent"; border.color: row.chosen ? pal.cyan : pal.redLine; radius: row.modelData.kind === "result" && row.modelData.item.type === "artist" ? width / 2 : 0 }
+          }
+          Column {
+            anchors.left: thumb.right
+            anchors.leftMargin: 16
+            anchors.right: tail.left
+            anchors.rightMargin: 16
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 0
+            Label {
+              width: parent.width
+              text: row.modelData.kind === "result" ? row.modelData.item.name : (row.modelData.title || "")
+              color: row.chosen ? pal.text : Qt.rgba(0.925, 0.894, 0.855, 0.86)
+              font.weight: Font.Bold
+              font.pixelSize: 19
+            }
+            Caption {
+              width: parent.width
+              visible: text !== ""
+              text: row.modelData.kind === "result" ? row.modelData.item.detail
+                : (row.modelData.kind === "setup" ? "ONE-TIME  //  ↵ OPENS THE SPOTIFY DASHBOARD" : "OPENS THE SPOTIFY APP")
+              color: row.chosen ? pal.cyan : pal.redDim
+              font.letterSpacing: 1.5
+            }
+          }
+          Caption {
+            id: tail
+            anchors.right: parent.right
+            anchors.rightMargin: 18
+            anchors.verticalCenter: parent.verticalCenter
+            text: row.modelData.kind !== "result" ? "" : (row.modelData.item.duration ? r.time(row.modelData.item.duration / 1000)
+              : (row.modelData.item.year || (row.modelData.item.tracks ? row.modelData.item.tracks + " TRACKS" : "")))
+            color: pal.textDim
+          }
+          MouseArea {
+            id: rowMouse
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onEntered: r.sel = r.selectable.indexOf(row.index)
+            onClicked: r.request(false)
+          }
+        }
+      }
+    }
+
+    // Shard card for the pick: cover, name and what it is.
+    Surface {
+      id: card
+      anchors.right: parent.right
+      width: Math.min(560, parent.width * 0.36)
+      height: Math.min(parent.height, cardBody.implicitHeight + 52)
+      visible: r.current !== null
+      accent: pal.cyan
+
+      Column {
+        id: cardBody
+        x: 28; y: 28
+        width: parent.width - 56
+        spacing: 14
+
+        readonly property var item: r.current && r.current.kind === "result" ? r.current.item : null
+
+        Item {
+          width: parent.width
+          height: Math.min(width, 380)
+          Rectangle { anchors.fill: parent; color: pal.redDeep }
+          Label {
+            anchors.centerIn: parent
+            visible: cardArt.status !== Image.Ready
+            text: cardBody.item ? "♪" : (r.current && r.current.kind === "setup" ? "NO LINK" : "SPOTIFY")
+            color: pal.red
+            font.weight: Font.Bold
+            font.pixelSize: 54
+            font.letterSpacing: 4
+          }
+          Image {
+            id: cardArt
+            anchors.centerIn: parent
+            width: Math.min(parent.width, parent.height); height: width
+            source: cardBody.item ? (cardBody.item.image || cardBody.item.thumb || "") : ""
+            fillMode: Image.PreserveAspectCrop
+            asynchronous: true
+            sourceSize: Qt.size(640, 640)
+          }
+          Rectangle { anchors.fill: parent; color: "transparent"; border.color: pal.redLine }
+        }
+        Column {
+          width: parent.width
+          spacing: 2
+          Caption {
+            text: cardBody.item ? (cardBody.item.type.toUpperCase() + (cardBody.item.explicit ? "  //  EXPLICIT" : ""))
+              : (r.current && r.current.kind === "setup" ? "SETUP" : "SPOTIFY APP")
+            color: pal.cyan
+            font.pixelSize: 12
+          }
+          Label {
+            width: parent.width
+            text: cardBody.item ? cardBody.item.name : (r.current ? r.current.title : "")
+            font.weight: Font.Bold
+            font.pixelSize: 28
+            wrapMode: Text.Wrap
+            maximumLineCount: 2
+          }
+          Label { width: parent.width; visible: !!cardBody.item; text: cardBody.item ? cardBody.item.detail : ""; color: pal.red; font.pixelSize: 18 }
+        }
+        Rectangle { width: parent.width; height: 1; color: pal.redLine }
+        Label {
+          width: parent.width
+          visible: r.current !== null && r.current.kind === "setup"
+          wrapMode: Text.Wrap
+          color: pal.textDim
+          font.pixelSize: 15
+          text: "1. Create an app on the Spotify developer dashboard (any name, redirect URI http://127.0.0.1:8888/callback, Web API ticked).\n" +
+            "2. Put its keys in ~/.config/omarchy/spotify.env:\n    SPOTIFY_CLIENT_ID=…\n    SPOTIFY_CLIENT_SECRET=…\n\nUntil then, the last row searches inside the Spotify app."
+        }
+        Repeater {
+          model: {
+            var it = cardBody.item
+            if (!it) return []
+            var meta = []
+            if (it.album) meta.push(["ALBUM", it.album])
+            if (it.year) meta.push(["RELEASED", it.year])
+            if (it.duration) meta.push(["LENGTH", r.time(it.duration / 1000)])
+            if (it.tracks) meta.push(["TRACKS", String(it.tracks)])
+            if (it.genres) meta.push(["GENRES", it.genres])
+            if (it.followers) meta.push(["FOLLOWERS", r.count(it.followers)])
+            meta.push(["TUNES TO", Stations.forName("Spotify")])
+            return meta
+          }
+          Item {
+            required property var modelData
+            width: cardBody.width
+            height: 18
+            Caption { text: modelData[0] }
+            Caption { anchors.right: parent.right; width: parent.width * 0.65; horizontalAlignment: Text.AlignRight; elide: Text.ElideRight; text: modelData[1]; color: pal.text; font.letterSpacing: 0.6; font.capitalization: Font.MixedCase }
+          }
+        }
+        Rectangle { width: parent.width; height: 1; color: pal.redLine }
+        Row {
+          spacing: 8
+          KeyHint { key: "↵" }
+          Caption {
+            anchors.verticalCenter: parent.verticalCenter
+            color: pal.red
+            text: r.current && r.current.kind === "setup" ? "OPEN THE DASHBOARD" : (cardBody.item && cardBody.item.type !== "track" ? "PLAY " + cardBody.item.type.toUpperCase() : "PLAY")
+          }
+          Item { width: 18; height: 1 }
+          KeyHint { key: "CTRL ↵"; visible: r.current !== null && r.current.kind !== "setup" }
+          Caption { anchors.verticalCenter: parent.verticalCenter; visible: r.current !== null && r.current.kind !== "setup"; text: "OPEN ON THE WEB" }
+        }
+      }
+    }
+  }
+
   Label {
-    visible: r.player === null
+    visible: r.player === null && !r.searching
     anchors.centerIn: parent
-    text: "NO SIGNAL  //  START SOME MUSIC"
+    text: "NO SIGNAL  //  TYPE TO REQUEST A SONG"
     color: pal.redDim
     font.pixelSize: 26
     font.letterSpacing: 5
   }
 
   Item {
-    visible: r.player !== null
+    visible: r.player !== null && !r.searching
     anchors.fill: parent
 
     // Cover.

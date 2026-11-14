@@ -92,7 +92,7 @@ run the search inside the Spotify app. Playing needs the Spotify desktop app; wi
 
 ### The HUD
 
-- **Bar:** the NC tag with your current district, angled workspace tabs with a sliding highlight, the active window as your current gig, a bracketed clock, a radio tuned to Night City stations, cyberware meters (click for full diagnostics, right-click for btop), and Omarchy's status menus.
+- **Bar:** the NC tag with your current district, angled workspace tabs with a sliding highlight, the active window as your current gig, a bracketed clock, a radio tuned to Night City stations (click plays or pauses, middle-click skips, right-click picks the source), cyberware meters (click for full diagnostics, right-click for btop), and Omarchy's status menus.
 - **Holocalls:** the game's incoming-call panel. Johnny calls when you switch to the theme and when you log in, and `nc-holocall "VIKTOR" "Your chrome's ready."` lets any script call you.
 - **Districts:** arriving on a workspace flashes its district, the way the game announces a neighbourhood.
 - **Gig tracker:** running reminders sit top right with live countdowns.

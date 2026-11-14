@@ -34,7 +34,7 @@ function entries(bin) {
     { cat: "BAR", keys: ["CLICK", "01"], title: "Workspace tabs", desc: "Click to travel, scroll to step through. Clicking the active tab cycles its layout (tiled, scrolling, floating). Hover names the district.", tags: "workspaces layout" },
     { cat: "BAR", keys: ["CLICK", "GIG"], title: "Active gig", desc: "The focused window. Middle-click closes it.", tags: "window title" },
     { cat: "BAR", keys: ["CLICK", "CLOCK"], title: "Clock", desc: "Opens the calendar. Arrow keys change month.", tags: "time date calendar" },
-    { cat: "BAR", keys: ["CLICK", "RADIO"], title: "Radio", desc: "Click plays or pauses, right-click skips, middle-click goes back, scroll changes track. A card announces each new song.", tags: "music media spotify player" },
+    { cat: "BAR", keys: ["CLICK", "RADIO"], title: "Radio", desc: "Click plays or pauses, middle-click skips to the next track, scroll changes track. Right-click lists every source: pick one to pin it, or AUTO to follow whatever is playing. A pin lasts until another player starts. A card announces each new song.", tags: "music media spotify player" },
     { cat: "BAR", keys: ["CLICK", "METERS"], title: "Cyberware diagnostics", desc: "Per-thread CPU, RAM, GPU and VRAM, storage, network and the busiest processes. Right-click opens btop.", tags: "cpu ram gpu temperature monitor", cmd: ["omarchy-shell", "nightcity.cyberware", "diagnostics"] },
     { cat: "BAR", keys: ["CLICK", "DISPLAY"], title: "Display menu", desc: "Next to sound: monitor brightness, scaling and resolution.", tags: "monitor screen brightness", cmd: ["omarchy-shell", "shell", "toggle", "omarchy.monitor", "{}"] },
 

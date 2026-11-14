@@ -5,6 +5,9 @@
 - The radio tab searches Spotify. Type there, or use `~` from any tab, then press Enter to play a track,
   artist, album or playlist in the Spotify app. `Ctrl+Enter` opens the pick on the web. Search needs a free
   Spotify developer app; see the README.
+- The bar radio's middle-click skips to the next track. Right-click opens a source menu: pick a player to pin
+  it, or AUTO to follow whatever is playing. A pin lasts until another player starts playing.
+  `omarchy-shell nightcity.radio sources` opens the menu from a keybinding.
 
 ## 1.0.0
 

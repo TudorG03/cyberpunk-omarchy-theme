@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "id": "nightcity.holocall",
+  "name": "Night City Holocall",
+  "version": "1.0.0",
+  "author": "nightcity",
+  "description": "Incoming holocall panel: portrait, caller name and a typed message",
+  "kinds": ["overlay"],
+  "keepLoaded": true,
+  "entryPoints": { "overlay": "Holocall.qml" }
+}

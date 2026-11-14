@@ -1,0 +1,3 @@
+[font]
+# Rajdhani (set by the nightcity.font plugin) runs small, so the scale is one step up.
+base-size = 15

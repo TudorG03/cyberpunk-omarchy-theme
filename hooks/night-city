@@ -1,0 +1,120 @@
+#!/bin/bash
+# Night City theme-set hook. Installed twice so it runs around other theme hooks:
+#   00-night-city-exit   restores the previous bar, plugins and cursor when leaving
+#   zz-night-city-enter  swaps in the HUD bar, plugins and cursor when entering
+# Leaving runs first and entering runs last, so a theme hook that saves "the
+# previous bar" always sees the user's own layout.
+CONFIG=$HOME/.config/omarchy/shell.json
+STATE=$HOME/.local/state/omarchy
+SAVED_BAR=$STATE/night-city-bar.json
+SAVED_CURSOR=$STATE/night-city-cursor
+SAVED_OSD=$STATE/night-city-osd
+SCREENSAVER=$HOME/.config/omarchy/branding/screensaver.txt
+SAVED_SCREENSAVER=$STATE/night-city-screensaver.txt
+THEME_DIR=$HOME/.config/omarchy/themes/night-city
+GTK4_CSS=$HOME/.config/gtk-4.0/gtk.css
+GTK3_CSS=$HOME/.config/gtk-3.0/gtk.css
+PLUGINS=(nightcity.font nightcity.scanner nightcity.holocall nightcity.logo nightcity.workspaces nightcity.gig nightcity.clock nightcity.radio nightcity.cyberware nightcity.osd nightcity.gigs nightcity.sfx nightcity.districts nightcity.deck)
+THEME=$1
+ROLE=enter
+[[ $(basename "$0") == *exit* ]] && ROLE=exit
+
+write_config() {
+  local tmp
+  tmp=$(mktemp "$CONFIG.XXXXXX")
+  jq "$@" "$CONFIG" >"$tmp" && cat "$tmp" >"$CONFIG"
+  rm -f "$tmp"
+}
+
+set_cursor() {
+  hyprctl eval "hl.env('XCURSOR_THEME', '$1')" >/dev/null 2>&1
+  hyprctl setcursor "$1" 24 >/dev/null 2>&1
+  gsettings set org.gnome.desktop.interface cursor-theme "$1"
+}
+
+if [[ $ROLE == enter && $THEME == night-city ]]; then
+  [[ -f $SAVED_BAR ]] || jq .bar "$CONFIG" >"$SAVED_BAR"
+  [[ -f $SAVED_CURSOR ]] || gsettings get org.gnome.desktop.interface cursor-theme | tr -d "'" >"$SAVED_CURSOR"
+
+  # Only one OSD can own the "osd" IPC target; park whichever one is enabled.
+  if [[ ! -f $SAVED_OSD ]]; then
+    jq -r '.plugins[]?.id | select(test("\\.osd$")) | select(. != "nightcity.osd")' "$CONFIG" >"$SAVED_OSD"
+    while read -r osd; do
+      [[ -n $osd ]] && omarchy plugin disable "$osd" >/dev/null 2>&1
+    done <"$SAVED_OSD"
+  fi
+
+  for plugin in "${PLUGINS[@]}"; do
+    omarchy plugin enable "$plugin" >/dev/null 2>&1
+  done
+
+  write_config --slurpfile saved "$SAVED_BAR" '
+    # The display menu sits right after sound (or at the end when there is no sound widget).
+    def with_display: if any(.[]; .id == "omarchy.audio") then [.[] | ., (select(.id == "omarchy.audio") | {id: "omarchy.monitor"})] else . + [{id: "omarchy.monitor"}] end;
+    ($saved[0].layout | [.left, .centerBegin, .center, .centerEnd, .right] | map(. // []) | add) as $widgets
+    | ["omarchy.menu", "omarchy.workspaces", "omarchy.clock", "omarchy.active-window", "omarchy.indicators", "omarchy.weather", "omarchy.monitor", "omarchy.media"] as $moved
+    # Any other media widget, like a clone of omarchy.media, makes way for the radio.
+    | ($moved + [$widgets[].id | select(endswith(".media"))]) as $moved
+    | .bar = ($saved[0]
+      | del(.centerAnchor)
+      | .transparent = false
+      | .background = "opaque"
+      | .position = "top"
+      | .layout = {
+          left: [{id: "nightcity.logo"}, {id: "nightcity.workspaces"}, {id: "nightcity.gig"}],
+          centerBegin: [{id: "omarchy.indicators"}],
+          center: [{id: "nightcity.clock"}],
+          centerEnd: [{id: "nightcity.radio"}],
+          right: (([{id: "nightcity.cyberware"}] + [$widgets[] | select(.id as $id | ($moved | index($id) | not) and ($id | startswith("nightcity.") | not))]) | with_display),
+          tray: ($saved[0].layout.tray // [])
+        })'
+
+  set_cursor NightCity
+
+  # Night City art for the screensaver; the user's own comes back on exit.
+  if [[ ! -f $SAVED_SCREENSAVER && -f $SCREENSAVER && -f $THEME_DIR/branding/screensaver.txt ]]; then
+    cp "$SCREENSAVER" "$SAVED_SCREENSAVER"
+    cp "$THEME_DIR/branding/screensaver.txt" "$SCREENSAVER"
+  fi
+
+  # Never replace a gtk.css the user wrote themselves.
+  mkdir -p "${GTK4_CSS%/*}" "${GTK3_CSS%/*}"
+  [[ -e $GTK4_CSS && ! -L $GTK4_CSS ]] || ln -nsf "$THEME_DIR/gtk.css" "$GTK4_CSS"
+  [[ -e $GTK3_CSS && ! -L $GTK3_CSS ]] || ln -nsf "$THEME_DIR/gtk3.css" "$GTK3_CSS"
+
+  # Johnny calls once the shell has loaded the holocall plugin.
+  (
+    sleep 4
+    "$HOME/.config/omarchy/themes/night-city/bin/nc-holocall" "" "Wake up, samurai. SUPER+Z scans, SUPER+ALT+O fries your optics, SUPER+ALT+Z pulls intel." ||
+      notify-send -a "Night City" "WELCOME TO NIGHT CITY" "SUPER+Z scan  //  SUPER+ALT+O optics  //  SUPER+ALT+Z intel"
+  ) >/dev/null 2>&1 &
+  disown
+elif [[ $ROLE == exit && $THEME != night-city && -f $SAVED_BAR ]]; then
+  for plugin in "${PLUGINS[@]}"; do
+    omarchy plugin disable "$plugin" >/dev/null 2>&1
+  done
+
+  if [[ -f $SAVED_OSD ]]; then
+    while read -r osd; do
+      [[ -n $osd ]] && omarchy plugin enable "$osd" >/dev/null 2>&1
+    done <"$SAVED_OSD"
+    rm -f "$SAVED_OSD"
+  fi
+
+  write_config --slurpfile saved "$SAVED_BAR" '.bar = $saved[0]'
+  rm -f "$SAVED_BAR"
+  set_cursor "$(cat "$SAVED_CURSOR" 2>/dev/null || echo default)"
+  rm -f "$SAVED_CURSOR"
+  if [[ -f $SAVED_SCREENSAVER ]]; then
+    cp "$SAVED_SCREENSAVER" "$SCREENSAVER" && rm -f "$SAVED_SCREENSAVER"
+  fi
+  [[ $(readlink "$GTK4_CSS") == "$THEME_DIR/gtk.css" ]] && rm -f "$GTK4_CSS"
+  [[ $(readlink "$GTK3_CSS") == "$THEME_DIR/gtk3.css" ]] && rm -f "$GTK3_CSS"
+
+  # The optics filter belongs to this theme; switch it off on the way out.
+  if [[ -f $STATE/night-city-optics ]]; then
+    rm -f "$STATE/night-city-optics"
+    hyprctl eval "hl.config({ decoration = { screen_shader = '' } })" >/dev/null 2>&1
+  fi
+fi
+true

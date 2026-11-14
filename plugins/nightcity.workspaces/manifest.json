@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "id": "nightcity.workspaces",
+  "name": "Night City Workspaces",
+  "version": "1.0.0",
+  "author": "nightcity",
+  "description": "Workspaces as angled HUD tabs",
+  "kinds": ["bar-widget"],
+  "entryPoints": { "barWidget": "BarWidget.qml" },
+  "barWidget": { "displayName": "Night City Workspaces", "description": "Workspaces as angled HUD tabs", "category": "Compositor", "allowMultiple": false, "defaultSection": "left" },
+  "omarchy": { "clonedFrom": "omarchy.workspaces" }
+}

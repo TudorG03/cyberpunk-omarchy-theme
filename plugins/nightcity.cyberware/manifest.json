@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "id": "nightcity.cyberware",
+  "name": "Night City Cyberware",
+  "version": "1.0.0",
+  "author": "nightcity",
+  "description": "CPU, memory and temperature as segmented HUD bars",
+  "kinds": ["bar-widget"],
+  "entryPoints": { "barWidget": "BarWidget.qml" },
+  "barWidget": { "displayName": "Night City Cyberware", "description": "CPU, memory and temperature as segmented HUD bars", "category": "System", "allowMultiple": false, "defaultSection": "right" }
+}

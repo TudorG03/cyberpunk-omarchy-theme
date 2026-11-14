@@ -1,0 +1,5 @@
+#!/bin/bash
+# Shows an incoming holocall. usage: nc-holocall [caller] [message]
+# With no arguments Johnny calls with a random line.
+payload=$(jq -nc --arg n "${1:-}" --arg m "${2:-}" '{} + (if $n != "" then {name: $n} else {} end) + (if $m != "" then {message: $m} else {} end)')
+omarchy-shell shell summon nightcity.holocall "$payload" >/dev/null

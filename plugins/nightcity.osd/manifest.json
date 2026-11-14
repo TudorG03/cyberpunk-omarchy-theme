@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "id": "nightcity.osd",
+  "name": "Night City OSD",
+  "version": "1.0.0",
+  "description": "Volume, brightness and status readouts as a HUD panel",
+  "author": "nightcity",
+  "kinds": ["panel"],
+  "keepLoaded": true,
+  "entryPoints": { "panel": "Osd.qml" }
+}

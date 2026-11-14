@@ -1,0 +1,10 @@
+#!/bin/bash
+# Mutes or unmutes the Night City HUD sounds.
+OFF=$HOME/.local/state/omarchy/night-city-sfx-off
+if [[ -e $OFF ]]; then
+  rm -f "$OFF"
+  notify-send -a "Night City" -t 1500 "AUDIO FEEDBACK ONLINE"
+else
+  touch "$OFF"
+  notify-send -a "Night City" -t 1500 "AUDIO FEEDBACK MUTED"
+fi

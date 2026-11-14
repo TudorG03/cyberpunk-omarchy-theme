@@ -1,0 +1,11 @@
+*.bak
+*.bak.*
+*.log
+.DS_Store
+__pycache__/
+# Community art is downloaded at install time, never committed.
+theme/backgrounds/0[1-9]-*.jpg
+theme/backgrounds/1[0-7]-*.jpg
+theme/backgrounds/intros/0[1-9]-*.mp4
+theme/backgrounds/intros/1[0-7]-*.mp4
+theme/holocall/johnny.png

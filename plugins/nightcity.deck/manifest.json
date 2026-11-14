@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "id": "nightcity.deck",
+  "name": "NC//DECK",
+  "version": "1.0.0",
+  "author": "nightcity",
+  "description": "Netrunner deck: apps as inventory, gigs and messages, a district map of windows, a perk tree of system toggles, crafting maths and a file database",
+  "kinds": ["overlay"],
+  "keepLoaded": true,
+  "entryPoints": { "overlay": "Deck.qml" }
+}

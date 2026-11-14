@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "id": "nightcity.clock",
+  "name": "Night City Clock",
+  "version": "1.0.0",
+  "author": "nightcity",
+  "description": "HUD clock with date readout",
+  "kinds": ["bar-widget"],
+  "entryPoints": { "barWidget": "BarWidget.qml" },
+  "barWidget": { "displayName": "Night City Clock", "description": "HUD clock with date readout", "category": "Compositor", "allowMultiple": false, "defaultSection": "center" }
+}

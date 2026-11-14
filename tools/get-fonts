@@ -1,0 +1,11 @@
+#!/bin/bash
+# Downloads the OFL fonts the wallpaper and intro generators draw with.
+set -e
+DIR=${NC_FONT_DIR:-$HOME/.local/share/fonts/night-city}
+mkdir -p "$DIR"
+base=https://github.com/google/fonts/raw/main/ofl
+for f in rajdhani/Rajdhani-{Light,Regular,Medium,SemiBold,Bold}.ttf sharetechmono/ShareTechMono-Regular.ttf; do
+  [[ -f $DIR/${f##*/} ]] || curl -fsSL -o "$DIR/${f##*/}" "$base/$f"
+done
+[[ -f $DIR/Orbitron-Variable.ttf ]] || curl -fsSL -o "$DIR/Orbitron-Variable.ttf" "$base/orbitron/Orbitron%5Bwght%5D.ttf"
+echo "$DIR"

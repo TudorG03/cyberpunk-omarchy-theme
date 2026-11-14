@@ -1,0 +1,55 @@
+/* Night City palette and hard edges for every libadwaita app while the theme is active. */
+:root {
+  --accent-bg-color: #ff6158;
+  --accent-fg-color: #0b0a0f;
+  --accent-color: #ff7a72;
+  --destructive-bg-color: #ff4655;
+  --success-bg-color: #3df5a0;
+  --warning-bg-color: #fcee0a;
+  --window-bg-color: #0b0a0f;
+  --window-fg-color: #ece4da;
+  --view-bg-color: #0e0c12;
+  --view-fg-color: #ece4da;
+  --headerbar-bg-color: #120d12;
+  --headerbar-fg-color: #ff6158;
+  --headerbar-backdrop-color: #0b0a0f;
+  --headerbar-shade-color: rgba(255, 97, 88, 0.35);
+  --sidebar-bg-color: #0f0b10;
+  --sidebar-fg-color: #ece4da;
+  --sidebar-backdrop-color: #0b0a0f;
+  --sidebar-shade-color: rgba(255, 97, 88, 0.2);
+  --card-bg-color: rgba(255, 97, 88, 0.05);
+  --card-fg-color: #ece4da;
+  --dialog-bg-color: #120d12;
+  --dialog-fg-color: #ece4da;
+  --popover-bg-color: #120d12;
+  --popover-fg-color: #ece4da;
+  --window-radius: 0px;
+}
+
+window, .background { font-family: "NightCity UI", sans-serif; }
+headerbar { box-shadow: inset 0 -1px rgba(255, 97, 88, 0.45); }
+headerbar windowtitle .title { font-weight: 700; letter-spacing: 1px; }
+button, entry, popover > contents, .card, row.activatable { border-radius: 0; }
+button.suggested-action { background: #ff6158; color: #0b0a0f; }
+entry:focus-within { outline-color: #5ef6ff; }
+.navigation-sidebar row:selected { background-color: rgba(255, 97, 88, 0.16); box-shadow: inset 3px 0 #ff6158; color: #5ef6ff; }
+gridview > child:selected label, columnview > listview > row:selected { background-color: #ff6158; color: #0b0a0f; }
+selection { background-color: rgba(255, 97, 88, 0.4); }
+scrollbar slider { background-color: rgba(255, 97, 88, 0.5); border-radius: 0; }
+
+/* Files: it sets its own panes, so they get the palette directly. */
+window.nautilus-window {
+  --window-bg-color: #0b0a0f;
+  --view-bg-color: #0e0c12;
+  --headerbar-bg-color: #120d12;
+  --headerbar-backdrop-color: #0b0a0f;
+  --sidebar-bg-color: #0f0b10;
+  --sidebar-backdrop-color: #0b0a0f;
+  --accent-bg-color: #ff6158;
+  --accent-color: #ff7a72;
+}
+window.nautilus-window .content-pane, window.nautilus-window .view { background-color: #0e0c12; }
+window.nautilus-window .sidebar-pane { background-color: #0f0b10; box-shadow: inset -1px 0 rgba(255, 97, 88, 0.35); }
+window.nautilus-window .navigation-sidebar row image { color: #ff6158; }
+window.nautilus-window gridview > child { border-radius: 0; }

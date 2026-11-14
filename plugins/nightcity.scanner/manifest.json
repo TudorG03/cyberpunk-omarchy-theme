@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "id": "nightcity.scanner",
+  "name": "Night City Scanner",
+  "version": "1.0.0",
+  "author": "nightcity",
+  "description": "Optics scan: sweeps the screen and tags every window with process intel",
+  "kinds": ["overlay"],
+  "keepLoaded": true,
+  "entryPoints": { "overlay": "Scanner.qml" }
+}

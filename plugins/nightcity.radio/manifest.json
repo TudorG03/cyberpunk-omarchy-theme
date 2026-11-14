@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "id": "nightcity.radio",
+  "name": "Night City Radio",
+  "version": "1.0.0",
+  "author": "nightcity",
+  "description": "Now playing as an in-car radio readout with a live equalizer",
+  "kinds": ["bar-widget"],
+  "entryPoints": { "barWidget": "BarWidget.qml" },
+  "barWidget": { "displayName": "Night City Radio", "description": "Now playing as a radio station readout", "category": "Media", "allowMultiple": false, "defaultSection": "right" }
+}

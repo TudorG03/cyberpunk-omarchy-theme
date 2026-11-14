@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "id": "nightcity.gigs",
+  "name": "Night City Gig Tracker",
+  "version": "1.0.0",
+  "author": "nightcity",
+  "description": "Active Omarchy reminders as a quest tracker on the right of the screen",
+  "kinds": ["service"],
+  "keepLoaded": true,
+  "entryPoints": { "service": "Service.qml" }
+}

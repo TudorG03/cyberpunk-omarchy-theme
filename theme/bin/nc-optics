@@ -1,0 +1,21 @@
+#!/bin/bash
+# Turns the optics screen filter on or off (on|off|toggle). The state survives Hyprland reloads.
+STATE=$HOME/.local/state/omarchy/night-city-optics
+SHADER=$HOME/.config/omarchy/themes/night-city/shaders/optics.frag
+
+on() {
+  touch "$STATE"
+  hyprctl eval "hl.config({ decoration = { screen_shader = '$SHADER' } })" >/dev/null
+  notify-send -a "Night City" -t 1800 "OPTICS ONLINE" "Cyberoptic filter engaged"
+}
+off() {
+  rm -f "$STATE"
+  hyprctl eval "hl.config({ decoration = { screen_shader = '' } })" >/dev/null
+  notify-send -a "Night City" -t 1800 "OPTICS OFFLINE" "Filter disengaged"
+}
+
+case ${1:-toggle} in
+  on) on ;;
+  off) off ;;
+  *) if [[ -f $STATE ]]; then off; else on; fi ;;
+esac

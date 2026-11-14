@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "id": "nightcity.font",
+  "name": "Night City Font",
+  "version": "1.0.0",
+  "author": "nightcity",
+  "description": "Uses Rajdhani across the shell while enabled",
+  "kinds": ["service"],
+  "keepLoaded": true,
+  "entryPoints": { "service": "Service.qml" }
+}

@@ -1,0 +1,12 @@
+#!/bin/bash
+# Turns the Ghostty CRT glow (soft halo + scanlines) on or off for Night City terminals.
+CONF=$HOME/.local/state/omarchy/night-city-ghostty-crt.conf
+SHADER=$HOME/.config/omarchy/themes/night-city/shaders/ghostty-crt.glsl
+if [[ -f $CONF ]]; then
+  rm -f "$CONF"
+  notify-send -a "Night City" -t 1500 "CRT GLOW OFFLINE"
+else
+  printf 'custom-shader = %s\n' "$SHADER" >"$CONF"
+  notify-send -a "Night City" -t 1500 "CRT GLOW ONLINE"
+fi
+omarchy-restart-terminal >/dev/null 2>&1

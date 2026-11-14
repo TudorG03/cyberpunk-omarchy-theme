@@ -1,0 +1,21 @@
+#!/bin/bash
+# Renders every wallpaper into theme/backgrounds. Needs python with numpy and pillow:
+#   PY=/path/to/venv/bin/python tools/build-wallpapers
+set -e
+cd "$(dirname "$0")"
+PY=${PY:-python3}
+OUT=../theme/backgrounds
+mkdir -p "$OUT"
+$PY wall_skyline.py "$OUT/18-skyline.jpg"
+$PY wall_signal.py  "$OUT/20-signal.jpg"
+$PY wall_netrun.py  "$OUT/21-netrun.jpg"
+$PY wall_yellow.py  "$OUT/22-caution.jpg"
+mkdir -p "$OUT/intros"
+# Every still gets a boot intro, community ones included (run fetch-wallpapers first).
+for bg in "$OUT"/*.jpg; do
+  stem=$(basename "${bg%.*}")
+  $PY intro.py "$bg" "$OUT/intros/$stem.mp4"
+done
+$PY wall_skyline.py /tmp/nc-skyline.jpg 2077 /tmp/nc-skyline-base.npy >/dev/null
+$PY live.py /tmp/nc-skyline-base.npy "$OUT/19-skyline-live.mp4"
+rm -f /tmp/nc-skyline.jpg /tmp/nc-skyline-base.npy

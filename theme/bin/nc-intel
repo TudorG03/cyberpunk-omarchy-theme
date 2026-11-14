@@ -1,0 +1,14 @@
+#!/bin/bash
+# Netrunner intel readout. With --show it prints and waits; without, it opens in a floating terminal.
+DIR=$HOME/.config/omarchy/themes/night-city
+if [[ $1 == --show ]]; then
+  clear
+  printf '\e[38;2;94;246;255m  ESTABLISHING LINK'
+  for _ in 1 2 3 4 5 6; do printf '.'; sleep 0.07; done
+  printf '\e[0m\n'
+  fastfetch -c "$DIR/intel/fastfetch.jsonc"
+  printf '\n\e[38;2;143;95;99m  press any key to jack out\e[0m'
+  read -rsn1
+  exit 0
+fi
+exec omarchy-launch-tui --app-id=TUI.float "$DIR/bin/nc-intel" --show

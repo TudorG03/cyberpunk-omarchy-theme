@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "id": "nightcity.sfx",
+  "name": "Night City Sound",
+  "version": "1.0.0",
+  "author": "nightcity",
+  "description": "Quiet HUD sounds for workspace switches and notifications; nc-sfx mutes them",
+  "kinds": ["service"],
+  "keepLoaded": true,
+  "entryPoints": { "service": "Service.qml" }
+}

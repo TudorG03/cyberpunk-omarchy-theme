@@ -1,0 +1,21 @@
+name: Checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install tools
+        run: sudo apt-get update && sudo apt-get install -y shellcheck jq nodejs
+      - name: Run ShellCheck
+        run: shellcheck -S warning install.sh uninstall.sh hooks/night-city hooks/night-city-greeting tests/check.sh tools/fetch-wallpapers tools/build-wallpapers tools/get-fonts theme/bin/*
+      - name: Run repo checks
+        run: tests/check.sh

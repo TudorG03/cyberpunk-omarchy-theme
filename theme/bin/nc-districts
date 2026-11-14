@@ -1,0 +1,5 @@
+#!/bin/bash
+# Turns the district banner shown on workspace switches on or off.
+OFF=$HOME/.local/state/omarchy/night-city-districts-off
+if [[ -e $OFF ]]; then rm -f "$OFF"; notify-send -a "Night City" -t 1500 "DISTRICT BANNERS ONLINE"
+else touch "$OFF"; notify-send -a "Night City" -t 1500 "DISTRICT BANNERS OFFLINE"; fi

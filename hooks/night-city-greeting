@@ -1,0 +1,13 @@
+#!/bin/bash
+# post-boot hook: when Night City is the theme, a holocall greets the new session.
+[[ $(cat "$HOME/.local/state/omarchy/current/theme.name" 2>/dev/null) == night-city ]] || exit 0
+hour=$(date +%-H)
+if (( hour < 5 )); then line="Still up? Night City never sleeps either. Let's get to work."
+elif (( hour < 12 )); then line="Morning, choom. Coffee's synth, but the gigs are real."
+elif (( hour < 18 )); then line="Afternoon. City's buzzing. Plenty of trouble to go around."
+else line="Evening. Best time to be in Night City. Neon's on."; fi
+(
+  sleep 8
+  "$HOME/.config/omarchy/themes/night-city/bin/nc-holocall" "" "$line"
+) >/dev/null 2>&1 &
+disown

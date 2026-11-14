@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "id": "nightcity.districts",
+  "name": "Night City Districts",
+  "version": "1.0.0",
+  "author": "nightcity",
+  "description": "Names each workspace after a Night City district and flashes it on arrival",
+  "kinds": ["service"],
+  "keepLoaded": true,
+  "entryPoints": { "service": "Service.qml" }
+}

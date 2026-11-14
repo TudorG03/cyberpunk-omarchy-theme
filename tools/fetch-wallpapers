@@ -1,0 +1,30 @@
+#!/bin/bash
+# Downloads the community wallpapers listed in wallpapers.txt from wallhaven.cc,
+# center-crops each to 3440x1440, and cuts the holocall portrait from one of them.
+#   tools/fetch-wallpapers [wallpaper-dir] [portrait-file]
+# Defaults: Omarchy's per-user backgrounds for this theme, and the installed theme.
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")"
+OUT=${1:-$HOME/.config/omarchy/backgrounds/night-city}
+PORTRAIT=${2:-$HOME/.config/omarchy/themes/night-city/holocall/johnny.png}
+AGENT="night-city-omarchy (+https://github.com/TudorG03/cyberpunk-omarchy-theme)"
+mkdir -p "$OUT"
+
+grep -v '^#' wallpapers.txt | while read -r id name; do
+  [[ -n $id ]] || continue
+  dest="$OUT/$name.jpg"
+  [[ -f $dest ]] && continue
+  url=$(curl -fsS -m 30 -A "$AGENT" "https://wallhaven.cc/api/v1/w/$id" | jq -r .data.path) || { echo "skipped $name" >&2; continue; }
+  [[ $url == https://w.wallhaven.cc/* ]] || { echo "skipped $name" >&2; continue; }
+  tmp=$(mktemp --suffix=".${url##*.}")
+  if curl -fsSL -m 120 -A "$AGENT" -o "$tmp" "$url"; then
+    magick "$tmp" -resize '3440x1440^' -gravity center -extent 3440x1440 -quality 93 "$dest"
+    echo "$dest"
+  fi
+  rm -f "$tmp"
+  sleep 1.5
+done
+
+if [[ -f $OUT/13-silverhand-diner.jpg && -d ${PORTRAIT%/*} ]]; then
+  magick "$OUT/13-silverhand-diner.jpg" -crop 560x560+1600+300 +repage -resize 256x256 "$PORTRAIT"
+fi

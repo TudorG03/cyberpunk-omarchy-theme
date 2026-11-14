@@ -1,0 +1,9 @@
+[bar]
+# The HUD widgets draw their own panels; the strip itself stays dark glass.
+background       = "#07060a"
+background-alpha = 0.8
+text             = "#ff6158"
+active           = "#fcee0a"
+scale-with-font  = false
+size-horizontal  = 34
+size-vertical    = 36

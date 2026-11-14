@@ -1,0 +1,12 @@
+# Changelog
+
+## 1.0.0
+
+First public release.
+
+- Theme with colours, generated wallpapers and boot intros, a live rain loop, GTK, btop and Ghostty styling, Hyprland look and shortcuts
+- HUD bar: NC tag and district, workspace tabs, active gig, clock and calendar, radio, cyberware meters and diagnostics
+- NC//DECK with inventory, journal, map, character, crafting, stash, radio, database and help
+- Holocalls, district banners, gig tracker, HUD volume and brightness readouts, optics scan and filter, UI sounds, login greeting
+- NightCity UI font and NightCity cursor
+- `install.sh` and `uninstall.sh`, including restoring your previous theme and bar

@@ -1,0 +1,36 @@
+{
+  "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
+  "logo": {
+    "type": "file",
+    "source": "~/.config/omarchy/themes/night-city/intel/logo.txt",
+    "color": { "1": "38;2;255;97;88", "2": "38;2;252;238;10", "3": "38;2;94;246;255" },
+    "padding": { "top": 1, "left": 2, "right": 4 }
+  },
+  "display": {
+    "separator": "  ",
+    "color": { "keys": "38;2;255;97;88", "title": "38;2;252;238;10", "output": "38;2;236;228;218" },
+    "key": { "width": 16 }
+  },
+  "modules": [
+    { "type": "custom", "format": "\u001b[38;2;252;238;10m▌ NETRUNNER PROFILE \u001b[38;2;94;246;255m// SCAN COMPLETE" },
+    { "type": "custom", "format": "\u001b[38;2;122;42;42m──────────────────────────────────────────────" },
+    { "type": "title", "key": "HANDLE", "format": "{user-name-colored}@{host-name-colored}" },
+    { "type": "host", "key": "CHASSIS" },
+    { "type": "os", "key": "FIRMWARE" },
+    { "type": "kernel", "key": "KERNEL" },
+    { "type": "uptime", "key": "JACKED IN" },
+    { "type": "custom", "format": "\u001b[38;2;122;42;42m────────────────────────── \u001b[38;2;255;97;88mCYBERWARE" },
+    { "type": "cpu", "key": "CYBERDECK" },
+    { "type": "gpu", "key": "OPTICS CORE" },
+    { "type": "memory", "key": "RAM" },
+    { "type": "disk", "key": "SHARD STORAGE", "folders": "/" },
+    { "type": "display", "key": "KIROSHI FEED" },
+    { "type": "custom", "format": "\u001b[38;2;122;42;42m────────────────────────── \u001b[38;2;255;97;88mNETWORK" },
+    { "type": "localip", "key": "NET ID" },
+    { "type": "wm", "key": "INTERFACE" },
+    { "type": "terminal", "key": "TERMINAL" },
+    { "type": "shell", "key": "DAEMON SHELL" },
+    "break",
+    { "type": "colors", "symbol": "block" }
+  ]
+}

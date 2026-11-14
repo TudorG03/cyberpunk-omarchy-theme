@@ -1,0 +1,18 @@
+# wallhaven id    name             (fetched by tools/fetch-wallpapers; credit: wallhaven.cc/w/<id>)
+2e3jly  01-crimson-skyline
+gperje  02-neon-street
+x8l8ed  03-silverhand-red
+rr7xjq  04-edgerunners-moon
+v9r3g8  05-24-hour-neon
+39o9wd  06-quadra-overlook
+l8v3ey  07-market-balcony
+kxv9rd  08-billboards
+1jrkjv  09-chinatown
+j35e9p  10-red-crosswalk
+gp1p63  11-silverhand-pink
+q2d53r  12-silverhand-stage
+dp5j7m  13-silverhand-diner
+z8x96j  14-blue-haze
+6o1526  15-teal-rooftops
+28m2rm  16-netrunner-view
+exk17r  17-afterlife-street

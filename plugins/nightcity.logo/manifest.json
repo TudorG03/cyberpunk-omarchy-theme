@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "id": "nightcity.logo",
+  "name": "Night City Logo",
+  "version": "1.0.0",
+  "author": "nightcity",
+  "description": "Yellow system tag that opens the Omarchy menu, and the HUD rail under the bar",
+  "kinds": ["bar-widget"],
+  "entryPoints": { "barWidget": "BarWidget.qml" },
+  "barWidget": { "displayName": "Night City Logo", "description": "System tag and HUD rail", "category": "Compositor", "allowMultiple": false, "defaultSection": "left" }
+}

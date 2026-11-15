@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.1
+
+- Toggles that are on, the current audio device, the empty part of volume sliders and the calendar's
+  progress bars were near-black on the dark popups. They are now cyan.
+
 ## 1.1.0
 
 - The radio tab searches Spotify. Type there, or use `~` from any tab, then press Enter to play a track,

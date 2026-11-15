@@ -17,11 +17,11 @@ focus-border       = "#5ef6ff"
 focus-border-width = 1
 focus-border-alpha = 0.7
 
-selected-color        = "#0b0a0f"
-selected-fill-alpha   = 0.9
-selected-border       = "#ff6158"
-selected-border-width = 0
-selected-border-alpha = 1.0
+selected-color        = "#5ef6ff"
+selected-fill-alpha   = 0.16
+selected-border       = "#5ef6ff"
+selected-border-width = 1
+selected-border-alpha = 0.45
 
 pressed-fill-alpha   = 0.3
 selection-fill-alpha = 0.4

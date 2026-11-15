@@ -8,7 +8,9 @@ import "../nightcity-kit/Stations.js" as Stations
 
 // RADIO: what's playing, as the car radio screen. Cover, station, seekable
 // progress, transport, shuffle and loop, and every running player as a station.
-// Typing opens the request line: Spotify search, Enter plays the pick.
+// Typing opens the request line: Spotify search, Enter plays the pick and
+// Shift+Enter queues a track. While Spotify plays, Ctrl+L shows synced lyrics
+// the heart adds the song to Liked Songs and the queue button lists what plays next.
 Item {
   id: r
   property var deck: null
@@ -19,8 +21,9 @@ Item {
   readonly property bool wantsHorizontal: !searching
   readonly property string placeholder: "RADIO  //  TYPE TO REQUEST A SONG ON SPOTIFY   ↵ PLAY/PAUSE   ← → TRACK   ↑ ↓ STATION"
   readonly property var hints: searching
-    ? [["↵", "PLAY"], ["↑ ↓", "SELECT"], ["CTRL ↵", "OPEN ON THE WEB"], ["ESC", "BACK TO RADIO"]]
-    : [["↵", "PLAY / PAUSE"], ["← →", "PREV / NEXT"], ["↑ ↓", "STATION"], ["CTRL ← →", "SEEK 10S"], ["~", "REQUEST"]]
+    ? [["↵", "PLAY"], ["SHIFT ↵", "QUEUE"], ["↑ ↓", "SELECT"], ["CTRL ↵", "OPEN ON THE WEB"], ["ESC", "BACK TO RADIO"]]
+    : [["↵", "PLAY / PAUSE"], ["← →", "PREV / NEXT"], ["↑ ↓", "STATION"], ["CTRL ← →", "SEEK 10S"]]
+      .concat(onSpotify ? [["CTRL L", "LYRICS"], ["CTRL Q", "UP NEXT"]] : []).concat([["~", "REQUEST"]])
 
   readonly property var players: Mpris.players ? Mpris.players.values.filter(function(p) { return p.trackTitle || p.isPlaying }) : []
   property int chosen: -1
@@ -33,9 +36,9 @@ Item {
   readonly property bool playing: player !== null && player.isPlaying
   readonly property string station: player ? Stations.forName(player.identity || player.desktopEntry || "") : "--"
 
-  // MPRIS position only updates when asked.
+  // MPRIS position only updates when asked; lyrics need it often.
   Timer {
-    interval: 500
+    interval: r.showLyrics ? 200 : 500
     running: r.visible && r.playing
     repeat: true
     onTriggered: if (r.player) r.player.positionChanged()
@@ -149,6 +152,196 @@ Item {
     deck.sfx("blip")
     chosen = -1
     deck.setQuery("")
+  }
+
+  // Spotify's queue takes tracks only, and needs the user's account linked.
+  function queue() {
+    var row = current
+    if (!row || row.kind !== "result" || row.item.type !== "track") return
+    queuer.name = row.item.name
+    queuer.command = [script, "queue", row.item.uri]
+    queuer.running = true
+  }
+  Process {
+    id: queuer
+    property string name: ""
+    stdout: StdioCollector {
+      onStreamFinished: {
+        if (!r.accountDone(text, "The track was not queued.")) return
+        r.notify("QUEUED", queuer.name)
+        if (r.pane === "queue") queueDelay.restart()
+      }
+    }
+  }
+  function notify(title, body) { deck.run(["notify-send", "-a", "Night City", "-t", "2400", title, body]) }
+
+  // Reads an account reply: true on success, otherwise says what went wrong. A missing
+  // or outdated link closes the deck and opens the Spotify login in the browser.
+  function accountDone(text, failed) {
+    var parsed = null
+    try { parsed = JSON.parse(text) } catch (e) {}
+    var error = parsed && parsed.ok ? "" : (parsed && parsed.error ? parsed.error : "failed")
+    if (!error) { deck.sfx("blip"); return true }
+    if (error === "login") { linkAccount(); return false }
+    var says = {
+      setup: ["SPOTIFY NOT SET UP", "Add your developer app's keys to ~/.config/omarchy/spotify.env."],
+      premium: ["NEEDS SPOTIFY PREMIUM", "Spotify only allows this for Premium accounts."],
+      nodevice: ["NOTHING IS PLAYING ON SPOTIFY", "Start playback in Spotify, then try again."]
+    }[error] || ["SPOTIFY DID NOT ANSWER", failed]
+    notify(says[0], says[1])
+    return false
+  }
+
+  function linkAccount() {
+    deck.dismiss(function() {
+      r.notify("LINK YOUR SPOTIFY ACCOUNT", "Log in in the browser, then try again.")
+      Quickshell.execDetached([r.script, "login"])
+    })
+  }
+
+  // -------------------------------------------------------------- liking
+  readonly property string trackUri: {
+    if (!onSpotify || !player.metadata) return ""
+    var id = /open\.spotify\.com\/track\/([A-Za-z0-9]+)/.exec(String(player.metadata["xesam:url"] || ""))
+    return id ? "spotify:track:" + id[1] : ""
+  }
+  property var likedState: null
+  // true, false, or null while unknown or unlinked.
+  readonly property var liked: likedState && likedState.uri === trackUri ? likedState.liked : null
+
+  onTrackUriChanged: if (visible && trackUri) likedDelay.restart()
+  onVisibleChanged: if (visible && trackUri && liked === null) likedDelay.restart()
+  Timer {
+    id: likedDelay
+    interval: 400
+    onTriggered: {
+      likedCheck.uri = r.trackUri
+      likedCheck.command = [r.script, "liked", r.trackUri]
+      likedCheck.running = true
+    }
+  }
+  Process {
+    id: likedCheck
+    property string uri: ""
+    stdout: StdioCollector {
+      onStreamFinished: {
+        var parsed = null
+        try { parsed = JSON.parse(text) } catch (e) {}
+        if (parsed && typeof parsed.liked === "boolean") r.likedState = { uri: likedCheck.uri, liked: parsed.liked }
+      }
+    }
+  }
+
+  function toggleLike() {
+    if (!trackUri || liker.running) return
+    liker.uri = trackUri
+    liker.adding = liked !== true
+    liker.name = String(player.trackTitle || "")
+    liker.command = [script, liker.adding ? "like" : "unlike", trackUri]
+    liker.running = true
+  }
+  Process {
+    id: liker
+    property string uri: ""
+    property string name: ""
+    property bool adding: true
+    stdout: StdioCollector {
+      onStreamFinished: {
+        if (!r.accountDone(text, "Liked Songs did not change.")) return
+        r.likedState = { uri: liker.uri, liked: liker.adding }
+        r.notify(liker.adding ? "ADDED TO LIKED SONGS" : "REMOVED FROM LIKED SONGS", liker.name)
+      }
+    }
+  }
+
+  // ------------------------------------------------------------- lyrics
+  readonly property bool onSpotify: player !== null && ((player.identity || "") + " " + (player.desktopEntry || "")).toLowerCase().indexOf("spotify") >= 0
+  // The side pane: "" for the stations, "lyrics" or "queue".
+  property string pane: ""
+  readonly property bool lyricsOn: pane === "lyrics"
+  readonly property bool showLyrics: lyricsOn && onSpotify && !searching
+  readonly property bool showQueue: pane === "queue" && onSpotify && !searching
+  readonly property string song: onSpotify ? [player.trackArtist, player.trackTitle, player.trackAlbum].join("\u0001") : ""
+  property var lyrics: null
+  readonly property bool lyricsReady: lyrics !== null && lyrics.key === song
+  readonly property var lyricLines: lyricsReady && lyrics.lines ? lyrics.lines : []
+  readonly property bool lyricsSynced: lyricLines.length > 0 && lyricLines[0].t >= 0
+  readonly property int lyricIndex: {
+    if (!lyricsSynced || !player) return -1
+    var at = player.position + 0.25, found = -1
+    for (var i = 0; i < lyricLines.length && lyricLines[i].t <= at; i++) found = i
+    return found
+  }
+
+  function toggleLyrics() { if (onSpotify) pane = lyricsOn ? "" : "lyrics" }
+  function toggleQueue() { if (onSpotify) pane = pane === "queue" ? "" : "queue" }
+
+  // Metadata lands a field at a time, so wait for it to settle.
+  onSongChanged: {
+    if (showLyrics) lyricsDelay.restart()
+    if (showQueue) queueDelay.restart()
+  }
+  onShowLyricsChanged: if (showLyrics && !lyricsReady) lyricsDelay.restart()
+  Timer {
+    id: lyricsDelay
+    interval: 400
+    onTriggered: {
+      if (!r.showLyrics || r.lyricsReady || !r.player.trackTitle) return
+      lyricist.key = r.song
+      lyricist.command = [r.script, "lyrics", String(r.player.trackArtist || ""), String(r.player.trackTitle || ""),
+        String(r.player.trackAlbum || ""), String(Math.round(r.player.length || 0))]
+      lyricist.running = true
+    }
+  }
+  Process {
+    id: lyricist
+    property string key: ""
+    stdout: StdioCollector {
+      onStreamFinished: {
+        var parsed = null
+        try { parsed = JSON.parse(text) } catch (e) {}
+        var out = { key: lyricist.key, lines: [] }
+        if (!parsed || parsed.error) out.error = parsed && parsed.error === "none" ? "none" : "failed"
+        else if (parsed.synced) out.lines = r.parseLrc(parsed.synced)
+        else if (parsed.plain) out.lines = parsed.plain.split("\n").map(function(line) { return { t: -1, text: line } })
+        else if (parsed.instrumental) out.error = "instrumental"
+        else out.error = "none"
+        r.lyrics = out
+      }
+    }
+  }
+
+  // "[01:02.34] words" lines, a line may carry several stamps.
+  function parseLrc(text) {
+    var out = []
+    text.split("\n").forEach(function(line) {
+      var stamp = /\[(\d+):(\d+(?:\.\d+)?)\]/g, m, times = [], end = 0
+      while ((m = stamp.exec(line)) !== null) { times.push(Number(m[1]) * 60 + Number(m[2])); end = stamp.lastIndex }
+      var words = line.substring(end).trim()
+      times.forEach(function(t) { out.push({ t: t, text: words }) })
+    })
+    return out.sort(function(a, b) { return a.t - b.t })
+  }
+
+  // -------------------------------------------------------------- up next
+  property var upNext: null
+
+  onShowQueueChanged: if (showQueue) { upNext = null; queueDelay.restart() }
+  Timer {
+    id: queueDelay
+    interval: 600
+    onTriggered: if (r.showQueue && !upNextFetch.running) upNextFetch.running = true
+  }
+  Process {
+    id: upNextFetch
+    command: [r.script, "queued"]
+    stdout: StdioCollector {
+      onStreamFinished: {
+        var parsed = null
+        try { parsed = JSON.parse(text) } catch (e) {}
+        r.upNext = parsed && parsed.items ? { items: parsed.items } : { error: parsed && parsed.error ? parsed.error : "failed" }
+      }
+    }
   }
 
   function count(n) { return Number(n).toLocaleString(Qt.locale("en_US"), "f", 0) }
@@ -370,6 +563,9 @@ Item {
             text: r.current && r.current.kind === "setup" ? "OPEN THE DASHBOARD" : (cardBody.item && cardBody.item.type !== "track" ? "PLAY " + cardBody.item.type.toUpperCase() : "PLAY")
           }
           Item { width: 18; height: 1 }
+          KeyHint { key: "SHIFT ↵"; visible: !!cardBody.item && cardBody.item.type === "track" }
+          Caption { anchors.verticalCenter: parent.verticalCenter; visible: !!cardBody.item && cardBody.item.type === "track"; text: "QUEUE" }
+          Item { width: 18; height: 1; visible: !!cardBody.item && cardBody.item.type === "track" }
           KeyHint { key: "CTRL ↵"; visible: r.current !== null && r.current.kind !== "setup" }
           Caption { anchors.verticalCenter: parent.verticalCenter; visible: r.current !== null && r.current.kind !== "setup"; text: "OPEN ON THE WEB" }
         }
@@ -432,7 +628,7 @@ Item {
       id: info
       anchors.left: art.right
       anchors.leftMargin: 56
-      anchors.right: stations.left
+      anchors.right: r.showLyrics ? lyricPane.left : (r.showQueue ? queuePane.left : stations.left)
       anchors.rightMargin: 48
       spacing: 10
 
@@ -517,7 +713,10 @@ Item {
             { glyph: r.playing ? "󰏤" : "󰐊", label: r.playing ? "PAUSE" : "PLAY", big: true, show: true, act: function() { r.activate(false) } },
             { glyph: "󰒭", label: "NEXT", show: true, act: function() { if (r.player.canGoNext) r.player.next() } },
             { glyph: "󰑖", label: "LOOP", on: r.player && r.player.loopState !== MprisLoopState.None, show: r.player && r.player.loopSupported,
-              act: function() { r.player.loopState = r.player.loopState === MprisLoopState.None ? MprisLoopState.Playlist : (r.player.loopState === MprisLoopState.Playlist ? MprisLoopState.Track : MprisLoopState.None) } }
+              act: function() { r.player.loopState = r.player.loopState === MprisLoopState.None ? MprisLoopState.Playlist : (r.player.loopState === MprisLoopState.Playlist ? MprisLoopState.Track : MprisLoopState.None) } },
+            { glyph: "󰍰", label: "LYRICS", on: r.lyricsOn, show: r.onSpotify, act: function() { r.toggleLyrics() } },
+            { glyph: "󰲸", label: "QUEUE", on: r.pane === "queue", show: r.onSpotify, act: function() { r.toggleQueue() } },
+            { glyph: r.liked === true ? "󰋑" : "󰋕", label: "LIKE", on: r.liked === true, show: r.trackUri !== "", act: function() { r.toggleLike() } }
           ]
           Item {
             required property var modelData
@@ -548,6 +747,7 @@ Item {
     // Stations: every running player.
     Column {
       id: stations
+      visible: !r.showLyrics && !r.showQueue
       anchors.right: parent.right
       width: 420
       spacing: 8
@@ -578,6 +778,156 @@ Item {
             Label { width: parent.width; text: (stn.modelData.trackArtist ? stn.modelData.trackArtist + "  //  " : "") + (stn.modelData.trackTitle || ""); font.pixelSize: 15 }
           }
           MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: r.chosen = stn.index }
+        }
+      }
+    }
+
+    // Lyrics: in place of the stations, the sung line lit and held a third of the way down.
+    Item {
+      id: lyricPane
+      visible: r.showLyrics
+      anchors.right: parent.right
+      width: 620
+      height: parent.height
+
+      Label { id: lyricHead; text: "LYRICS"; color: pal.red; font.weight: Font.Bold; font.pixelSize: 22; font.letterSpacing: 4 }
+      Caption {
+        anchors.right: parent.right
+        anchors.verticalCenter: lyricHead.verticalCenter
+        text: r.lyricsSynced ? "SYNCED  //  LRCLIB" : "LRCLIB"
+        visible: r.lyricLines.length > 0
+      }
+      Rectangle { id: lyricRule; y: lyricHead.height + 8; width: parent.width; height: 1; color: pal.redLine }
+
+      ListView {
+        id: lyricList
+        y: lyricRule.y + 20
+        width: parent.width
+        height: parent.height - y
+        clip: true
+        model: r.lyricLines
+        currentIndex: r.lyricIndex
+        interactive: !r.lyricsSynced
+        boundsBehavior: Flickable.StopAtBounds
+        highlightRangeMode: r.lyricsSynced ? ListView.StrictlyEnforceRange : ListView.NoHighlightRange
+        preferredHighlightBegin: height * 0.3
+        preferredHighlightEnd: height * 0.3 + 48
+        highlightMoveDuration: Style.duration(360)
+        delegate: Label {
+          required property var modelData
+          required property int index
+          readonly property bool sung: index === r.lyricIndex
+          width: lyricList.width
+          topPadding: 7
+          bottomPadding: 7
+          wrapMode: Text.Wrap
+          text: modelData.text || "♪"
+          font.pixelSize: 24
+          font.weight: sung ? Font.Bold : Font.Normal
+          color: sung ? pal.cyan : (r.lyricsSynced && index < r.lyricIndex ? pal.redDim : pal.text)
+          opacity: !r.lyricsSynced || sung ? 1 : Math.max(0.35, 0.85 - Math.abs(index - r.lyricIndex) * 0.08)
+          Behavior on color { ColorAnimation { duration: Style.duration(200) } }
+        }
+      }
+
+      Label {
+        visible: r.lyricLines.length === 0
+        anchors.centerIn: parent
+        width: parent.width
+        horizontalAlignment: Text.AlignHCenter
+        wrapMode: Text.Wrap
+        text: !r.lyricsReady ? "SCANNING THE BROADCAST…"
+          : ({ instrumental: "INSTRUMENTAL  //  NO WORDS", none: "NO LYRICS ON FILE", failed: "NO CARRIER  //  LRCLIB DID NOT ANSWER" })[r.lyrics.error] || "NO LYRICS ON FILE"
+        color: pal.redDim
+        font.pixelSize: 20
+        font.letterSpacing: 4
+      }
+    }
+
+    // Up next: Spotify's queue, in place of the stations.
+    Item {
+      id: queuePane
+      visible: r.showQueue
+      anchors.right: parent.right
+      width: 620
+      height: parent.height
+
+      readonly property var items: r.upNext && r.upNext.items ? r.upNext.items : []
+
+      Label { id: queueHead; text: "UP NEXT"; color: pal.red; font.weight: Font.Bold; font.pixelSize: 22; font.letterSpacing: 4 }
+      Caption {
+        anchors.right: parent.right
+        anchors.verticalCenter: queueHead.verticalCenter
+        visible: queuePane.items.length > 0
+        text: queuePane.items.length + (queuePane.items.length === 1 ? " TRACK" : " TRACKS")
+      }
+      Rectangle { id: queueRule; y: queueHead.height + 8; width: parent.width; height: 1; color: pal.redLine }
+
+      ListView {
+        id: queueList
+        y: queueRule.y + 14
+        width: parent.width
+        height: parent.height - y
+        clip: true
+        spacing: 6
+        boundsBehavior: Flickable.StopAtBounds
+        model: queuePane.items
+        delegate: Item {
+          id: next
+          required property var modelData
+          required property int index
+          width: queueList.width
+          height: 60
+          Chamfer { anchors.fill: parent; cut: 10; fill: Qt.rgba(0.06, 0.05, 0.07, 0.8); stroke: next.index === 0 ? pal.cyan : pal.redFaint }
+          Rectangle {
+            id: nextThumb
+            x: 8
+            anchors.verticalCenter: parent.verticalCenter
+            width: 44; height: 44
+            color: pal.redDeep
+            Label { anchors.centerIn: parent; visible: nextArt.status !== Image.Ready; text: "♪"; color: pal.red; font.pixelSize: 18 }
+            Image { id: nextArt; anchors.fill: parent; source: next.modelData.thumb || ""; fillMode: Image.PreserveAspectCrop; asynchronous: true; sourceSize: Qt.size(88, 88) }
+          }
+          Column {
+            anchors.left: nextThumb.right
+            anchors.leftMargin: 14
+            anchors.right: nextTime.left
+            anchors.rightMargin: 14
+            anchors.verticalCenter: parent.verticalCenter
+            Label { width: parent.width; elide: Text.ElideRight; text: next.modelData.name || ""; font.weight: Font.Bold; font.pixelSize: 17; color: next.index === 0 ? pal.text : Qt.rgba(0.925, 0.894, 0.855, 0.86) }
+            Caption { width: parent.width; elide: Text.ElideRight; text: next.modelData.detail || ""; color: next.index === 0 ? pal.cyan : pal.redDim; font.letterSpacing: 1.5 }
+          }
+          Caption {
+            id: nextTime
+            anchors.right: parent.right
+            anchors.rightMargin: 16
+            anchors.verticalCenter: parent.verticalCenter
+            text: next.modelData.duration ? r.time(next.modelData.duration / 1000) : ""
+            color: pal.textDim
+          }
+        }
+      }
+
+      Label {
+        id: queueStatus
+        visible: queuePane.items.length === 0
+        anchors.centerIn: parent
+        width: parent.width
+        horizontalAlignment: Text.AlignHCenter
+        wrapMode: Text.Wrap
+        text: !r.upNext ? "SCANNING THE BROADCAST…"
+          : (r.upNext.items ? "NOTHING QUEUED  //  SHIFT ↵ IN SEARCH ADDS ONE"
+          : ({ login: "LINK YOUR SPOTIFY ACCOUNT  //  CLICK TO LOG IN", premium: "THE QUEUE NEEDS SPOTIFY PREMIUM",
+               setup: "SPOTIFY NOT SET UP  //  SEE HELP", nodevice: "NOTHING IS PLAYING ON SPOTIFY" })[r.upNext.error]
+            || "NO CARRIER  //  SPOTIFY DID NOT ANSWER")
+        color: pal.redDim
+        font.pixelSize: 20
+        font.letterSpacing: 4
+        MouseArea {
+          anchors.fill: parent
+          enabled: !!r.upNext && r.upNext.error === "login"
+          cursorShape: Qt.PointingHandCursor
+          onClicked: r.linkAccount()
         }
       }
     }

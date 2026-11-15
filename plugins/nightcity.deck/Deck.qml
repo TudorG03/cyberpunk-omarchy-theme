@@ -409,6 +409,7 @@ Item {
 
             Keys.onPressed: function(event) {
               var ctrl = event.modifiers & Qt.ControlModifier
+              var shift = event.modifiers & Qt.ShiftModifier
               if (event.key === Qt.Key_Escape) {
                 if (input.text !== "") input.text = ""
                 else root.dismiss()
@@ -420,7 +421,10 @@ Item {
               else if (ctrl && root.page.seek && (event.key === Qt.Key_Left || event.key === Qt.Key_Right)) root.page.seek(event.key === Qt.Key_Left ? -10 : 10)
               else if (event.key === Qt.Key_Left && (root.page.wantsHorizontal || ctrl)) root.page.move(-1, 0)
               else if (event.key === Qt.Key_Right && (root.page.wantsHorizontal || ctrl)) root.page.move(1, 0)
+              else if (shift && root.page.queue && (event.key === Qt.Key_Return || event.key === Qt.Key_Enter)) root.page.queue()
               else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) root.page.activate(ctrl)
+              else if (ctrl && event.key === Qt.Key_L && root.page.toggleLyrics) root.page.toggleLyrics()
+              else if (ctrl && event.key === Qt.Key_Q && root.page.toggleQueue) root.page.toggleQueue()
               else return
               event.accepted = true
             }

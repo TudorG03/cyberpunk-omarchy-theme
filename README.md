@@ -70,7 +70,10 @@ A full-screen hub menu in place of a launcher. `Tab` / `Shift+Tab` or `Ctrl+1-9`
 - **Stash:** clipboard history sorted into links, paths, code, colours, text and images. Enter copies, `Ctrl+Enter` pastes.
 - **Radio:** the car-radio screen for whatever is playing, with every running player as a station.
   Type to request a song: it searches Spotify for tracks, artists, albums and playlists, Enter plays the pick
-  in the Spotify app and `Ctrl+Enter` opens it on the web. See [Spotify search](#spotify-search).
+  in the Spotify app, `Shift+Enter` queues a track and `Ctrl+Enter` opens it on the web. See [Spotify search](#spotify-search).
+  While Spotify plays, the heart adds the song to Liked Songs, `Ctrl+Q` or the queue button lists what plays next, and `Ctrl+L`
+  or the LYRICS button shows the lyrics, synced line by line when
+  [LRCLIB](https://lrclib.net) has timings. The artist, title and album go to LRCLIB to find them.
 - **Database:** files, `!g` `!yt` `!gh` `!w` `!aw` `!r` web searches, and `> command` to run something in a terminal.
 - **Help:** every shortcut, option and binding, fuzzy searchable. Enter runs entries that have an action.
 
@@ -89,6 +92,12 @@ SPOTIFY_CLIENT_SECRET=...
 
 The keys stay on your machine and only go to Spotify's token endpoint. Without them, the radio still offers to
 run the search inside the Spotify app. Playing needs the Spotify desktop app; without it, the pick opens on the web.
+
+Queueing and liking act on your account, so they need Spotify Premium and a one-time link. The first `Shift+Enter`
+or heart opens the Spotify login in your browser; once you agree, try again. The link only asks to see and control
+playback and to read and change your library.
+Its token is kept in `~/.local/state/night-city-omarchy/spotify-refresh`, and `./uninstall.sh` removes it.
+Queueing also needs Spotify to be playing, or paused, on some device.
 
 ### The HUD
 

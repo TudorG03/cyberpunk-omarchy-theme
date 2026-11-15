@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.2.0
+
+- The radio shows lyrics while Spotify plays: `Ctrl+L` or the LYRICS button swaps the stations for the song's
+  lyrics from LRCLIB, with the sung line lit when timings exist.
+- `Shift+Enter` in the radio's search adds a track to Spotify's queue. It needs Spotify Premium and a one-time
+  account link, which the first use opens in the browser.
+- A heart under the playing Spotify track adds it to Liked Songs, or removes it when it is already liked.
+- A queue button under the playing Spotify track lists what plays next in place of the stations.
+
 ## 1.1.1
 
 - Toggles that are on, the current audio device, the empty part of volume sliders and the calendar's

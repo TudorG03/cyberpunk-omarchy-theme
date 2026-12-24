@@ -4,7 +4,7 @@ import qs.Commons
 import "../nightcity-kit"
 
 // CHARACTER: attributes read off the hardware, and a perk tree whose nodes
-// are real toggles. The last row jacks out (lock, log out, reboot, power off),
+// are real toggles. The last row jacks out (lock, suspend, log out, reboot, power off),
 // and asks for a second Enter before it does anything.
 Item {
   id: c
@@ -46,6 +46,7 @@ Item {
   ]
   readonly property var jackOut: [
     { name: "LOCK", glyph: "󰌾", cmd: ["omarchy", "system", "lock"] },
+    { name: "SUSPEND", glyph: "󰒲", cmd: ["systemctl", "suspend"] },
     { name: "LOG OUT", glyph: "󰍃", cmd: ["omarchy", "system", "logout"] },
     { name: "REBOOT", glyph: "󰜉", cmd: ["omarchy", "system", "reboot"] },
     { name: "FLATLINE", glyph: "󰐥", cmd: ["omarchy", "system", "shutdown"] }

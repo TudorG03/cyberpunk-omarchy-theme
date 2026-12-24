@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Typing `> command` in the deck explains the command and each of its flags from your manual pages, live,
+  including pipes, combined flags and subcommands. A command without flags lists the ones it has.
+
 ## 1.2.0
 
 - The radio shows lyrics while Spotify plays: `Ctrl+L` or the LYRICS button swaps the stations for the song's

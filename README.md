@@ -75,6 +75,8 @@ A full-screen hub menu in place of a launcher. `Tab` / `Shift+Tab` or `Ctrl+1-9`
   or the LYRICS button shows the lyrics, synced line by line when
   [LRCLIB](https://lrclib.net) has timings. The artist, title and album go to LRCLIB to find them.
 - **Database:** files, `!g` `!yt` `!gh` `!w` `!aw` `!r` web searches, and `> command` to run something in a terminal.
+  As you type a command, each flag's meaning appears below it, taken from the manual pages on your machine.
+  A bare command such as `> tar` lists every flag, and `> tar --ex` narrows the list. Nothing runs until you press Enter.
 - **Help:** every shortcut, option and binding, fuzzy searchable. Enter runs entries that have an action.
 
 Prefixes jump to a tab: `=` crafting, `@` map, `/` files, `!` web, `>` run, `+` journal, `"` stash, `~` radio, `?` help.

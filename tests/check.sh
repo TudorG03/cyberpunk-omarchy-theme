@@ -33,6 +33,11 @@ if command -v node >/dev/null; then
     }' || status=1
 fi
 
+# The deck's command explainer, on manual text in the layouts real pages use.
+if command -v node >/dev/null; then
+  node tests/explain.js || status=1
+fi
+
 # Symlinks belong only in the cursor theme, where Xcursor aliases need them.
 [[ -z $(find . -path ./.git -prune -o -path ./icons -prune -o -type l -print) ]] || fail "symlinks outside icons/"
 

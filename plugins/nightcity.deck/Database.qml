@@ -3,9 +3,11 @@ import Quickshell
 import Quickshell.Io
 import qs.Commons
 import "../nightcity-kit"
+import "Explain.js" as Explain
 
 // DATABASE: files under home (recent ones when empty), web searches with
-// !g !yt !gh !w !aw !r, and "> command" to run something in a terminal.
+// !g !yt !gh !w !aw !r, and "> command" to run something in a terminal, with every
+// flag explained from its manual as you type.
 Item {
   id: db
   property var deck: null
@@ -13,7 +15,7 @@ Item {
 
   readonly property bool wantsHorizontal: false
   readonly property string placeholder: "SEARCH SHARDS  //  !G WEB   !YT VIDEO   !GH CODE   !AW ARCH WIKI   > RUN COMMAND"
-  readonly property var hints: mode === "run" ? [["↵", "BREACH  //  RUN IN TERMINAL"]]
+  readonly property var hints: mode === "run" ? [["↵", "BREACH  //  RUN IN TERMINAL"], ["↑ ↓", "SCROLL FLAGS"]]
     : mode === "web" ? [["↵", "OPEN IN BROWSER"]]
     : [["↵", "OPEN SHARD"], ["CTRL ↵", "OPEN FOLDER"], ["↑ ↓", "SELECT"]]
 
@@ -89,7 +91,36 @@ Item {
     function onOpenedChanged() { if (db.deck.opened) debounce.restart() }
   }
 
+  // Manuals read so far, by name; null means there is none.
+  property var manuals: ({})
+  property var explained: []
+  function explain() {
+    var need = Explain.missing(command, manuals)
+    if (need.length === 0) { explained = Explain.rows(command, manuals); return }
+    if (reader.running) return
+    reader.command = [deck.here + "explain.sh"].concat(need)
+    reader.running = true
+  }
+  onCommandChanged: if (command === "") explained = []; else explainDelay.restart()
+  Timer { id: explainDelay; interval: 120; onTriggered: db.explain() }
+  Process {
+    id: reader
+    stdout: StdioCollector {
+      onStreamFinished: {
+        var next = Object.assign({}, db.manuals, Explain.records(text))
+        // Whatever the reader could not answer counts as having no manual, so it isn't asked again.
+        reader.command.slice(1).forEach(function(n) { if (next[n] === undefined) next[n] = null })
+        db.manuals = next
+        explainDelay.restart()
+      }
+    }
+  }
+
   function move(dx, dy) {
+    if (mode === "run") {
+      flags.contentY = Math.max(0, Math.min(Math.max(0, flags.contentHeight - flags.height), flags.contentY + dy * 120))
+      return
+    }
     if (mode !== "files") return
     sel = Math.max(0, Math.min(files.length - 1, sel + dy))
     list.positionViewAtIndex(sel, ListView.Contain)
@@ -111,9 +142,10 @@ Item {
 
   // Command / web card.
   Surface {
+    id: commandCard
     visible: db.mode !== "files"
     width: parent.width * 0.6
-    height: 220
+    height: db.mode === "run" ? 160 : 220
     accent: db.mode === "run" ? pal.yellow : pal.cyan
     Column {
       x: 32; y: 28
@@ -128,6 +160,81 @@ Item {
       }
       Rectangle { width: parent.width; height: 1; color: pal.redLine }
       Caption { text: db.mode === "run" ? "RUNS IN A NEW TERMINAL  //  OUTPUT STAYS UNTIL YOU PRESS A KEY" : "OPENS IN YOUR BROWSER" }
+    }
+  }
+
+  // What the command and each flag mean.
+  ListView {
+    id: flags
+    visible: db.mode === "run"
+    y: commandCard.height + 28
+    width: parent.width
+    height: parent.height - y
+    clip: true
+    spacing: 4
+    model: db.explained
+    delegate: Item {
+      id: row
+      required property var modelData
+      required property int index
+      readonly property bool isCommand: modelData.type === "command"
+      width: flags.width
+      height: isCommand ? (index === 0 ? 44 : 64) : Math.max(46, Math.max(meaning.implicitHeight, names.implicitHeight) + 24)
+
+      Row {
+        visible: row.isCommand
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: 12
+        spacing: 16
+        Label { id: commandName; text: row.isCommand ? row.modelData.name : ""; color: pal.yellow; font.family: "monospace"; font.weight: Font.Bold; font.pixelSize: 20 }
+        Label {
+          anchors.baseline: commandName.baseline
+          width: Math.min(implicitWidth, flags.width - commandName.width - 16)
+          text: !row.isCommand ? "" : (row.modelData.known ? row.modelData.summary : "No manual found for this command")
+          color: row.modelData.known ? pal.text : pal.redDim
+          font.pixelSize: 17
+        }
+      }
+
+      Item {
+        visible: !row.isCommand
+        anchors.fill: parent
+        Rectangle { anchors.fill: parent; color: row.modelData.type === "flag" ? Qt.rgba(1, 0.38, 0.345, 0.1) : "transparent" }
+        Rectangle { width: 2; height: parent.height; color: row.modelData.type !== "flag" ? pal.redFaint : (row.modelData.known ? pal.cyan : pal.redDim) }
+        Column {
+          id: names
+          x: 18; y: 12
+          width: flags.width * 0.3
+          spacing: 4
+          Label {
+            visible: text !== ""
+            width: parent.width
+            text: row.isCommand ? "" : (row.modelData.flag + (row.modelData.value ? "  " + row.modelData.value : ""))
+            color: row.modelData.known ? pal.cyan : pal.redDim
+            font.family: "monospace"
+            font.weight: Font.Bold
+            font.pixelSize: 17
+          }
+          Label {
+            visible: text !== "" && text !== row.modelData.flag
+            width: parent.width
+            text: row.isCommand ? "" : row.modelData.head
+            color: row.modelData.type === "flag" ? pal.textDim : pal.text
+            font.family: "monospace"
+            font.pixelSize: 14
+          }
+        }
+        Label {
+          id: meaning
+          x: names.x + names.width + 24; y: 12
+          width: parent.width - x - 18
+          text: row.isCommand ? "" : (row.modelData.known ? row.modelData.desc : "Not in this command's manual")
+          color: row.modelData.known ? pal.text : pal.redDim
+          wrapMode: Text.Wrap
+          maximumLineCount: 3
+          font.pixelSize: 16
+        }
+      }
     }
   }
 

@@ -74,12 +74,36 @@ A full-screen hub menu in place of a launcher. `Tab` / `Shift+Tab` or `Ctrl+1-9`
   While Spotify plays, the heart adds the song to Liked Songs, `Ctrl+Q` or the queue button lists what plays next, and `Ctrl+L`
   or the LYRICS button shows the lyrics, synced line by line when
   [LRCLIB](https://lrclib.net) has timings. The artist, title and album go to LRCLIB to find them.
-- **Database:** files, `!g` `!yt` `!gh` `!w` `!aw` `!r` web searches, and `> command` to run something in a terminal.
+- **Database:** files, `!g` `!yt` `!gh` `!w` `!aw` `!r` web searches, `!q` questions for a language model (see [Asking a model](#asking-a-model)), and `> command` to run something in a terminal.
   As you type a command, each flag's meaning appears below it, taken from the manual pages on your machine.
   A bare command such as `> tar` lists every flag, and `> tar --ex` narrows the list. Nothing runs until you press Enter.
 - **Help:** every shortcut, option and binding, fuzzy searchable. Enter runs entries that have an action.
 
 Prefixes jump to a tab: `=` crafting, `@` map, `/` files, `!` web, `>` run, `+` journal, `"` stash, `~` radio, `?` help.
+
+### Asking a model
+
+`!q what does the sticky bit do` and Enter answers in the deck. Enter again copies the answer, and `Ctrl+←` / `Ctrl+→`
+switch model. The deck remembers the choice. If a model fails, the next one in the list answers and the deck says so.
+
+The bundled list uses the [Claude Code](https://claude.com/claude-code) and [Codex](https://developers.openai.com/codex)
+command-line tools with the accounts you are signed in to, so questions count towards those plans. To change it, copy
+`plugins/nightcity.deck/models.json` to `~/.config/omarchy/deck-models.json` and edit it. `provider` is `claude`, `codex` or
+`openai`, which means any server with an OpenAI-style API, such as llama.cpp, Ollama or OpenRouter:
+
+```json
+[
+  { "id": "haiku", "name": "Claude Haiku 5.5", "provider": "claude", "model": "claude-haiku-5-5" },
+  { "id": "local", "name": "My local model", "provider": "openai", "model": "my-model", "url": "http://localhost:11434/v1" },
+  { "id": "router", "name": "OpenRouter", "provider": "openai", "model": "vendor/model", "url": "https://openrouter.ai/api/v1", "key_env": "OPENROUTER_API_KEY" }
+]
+```
+
+`key_env` names a line such as `OPENROUTER_API_KEY=...` in `~/.config/omarchy/deck-models.env`. An optional `body` object adds
+fields to the request. `gpu_max` skips a local model unless NVIDIA GPU load and memory use are both at or under that
+percentage, and `gpu_process` names the model server so its own memory doesn't count, for example
+`"gpu_max": 20, "gpu_process": "llama-server"`. The model gets your question and a short instruction to be brief, without your files or
+earlier questions. A question for a model on `localhost` is never passed on to one that isn't.
 
 ### Spotify search
 

@@ -31,7 +31,7 @@ rm -rf "$OMARCHY_CONFIG"/plugins/nightcity.* "$OMARCHY_CONFIG/plugins/nightcity-
 rm -f "$HOME/.config/fontconfig/conf.d/60-nightcity-ui.conf"
 [[ ! -f $STATE_DIR/wallpapers-installed ]] || rm -rf "$OMARCHY_CONFIG/backgrounds/night-city"
 # Toggle state only; the hook already removed what it saved when the theme was switched away.
-for state in optics sfx-off districts-off ghostty-crt.conf deck.json; do
+for state in optics sfx-off districts-off ghostty-crt.conf deck.json deck-model; do
   rm -f "$HOME/.local/state/omarchy/night-city-$state"
 done
 fc-cache -f >/dev/null 2>&1 || true

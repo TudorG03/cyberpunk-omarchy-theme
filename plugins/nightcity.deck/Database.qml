@@ -6,7 +6,7 @@ import "../nightcity-kit"
 import "Explain.js" as Explain
 
 // DATABASE: files under home (recent ones when empty), web searches with
-// !g !yt !gh !w !aw !r, and "> command" to run something in a terminal, with every
+// !g !yt !gh !w !aw !r, "!q question" for a language model, and "> command" to run something in a terminal, with every
 // flag explained from its manual as you type.
 Item {
   id: db
@@ -14,8 +14,9 @@ Item {
   Pal { id: pal }
 
   readonly property bool wantsHorizontal: false
-  readonly property string placeholder: "SEARCH SHARDS  //  !G WEB   !YT VIDEO   !GH CODE   !AW ARCH WIKI   > RUN COMMAND"
+  readonly property string placeholder: "SEARCH SHARDS  //  !G WEB   !YT VIDEO   !GH CODE   !AW ARCH WIKI   !Q ASK AI   > RUN COMMAND"
   readonly property var hints: mode === "run" ? [["↵", "BREACH  //  RUN IN TERMINAL"], ["↑ ↓", "SCROLL FLAGS"]]
+    : mode === "ask" ? oracle.hints
     : mode === "web" ? [["↵", "OPEN IN BROWSER"]]
     : [["↵", "OPEN SHARD"], ["CTRL ↵", "OPEN FOLDER"], ["↑ ↓", "SELECT"]]
 
@@ -29,7 +30,7 @@ Item {
   })
 
   readonly property string raw: deck ? deck.query.trim() : ""
-  readonly property string mode: raw.charAt(0) === ">" ? "run" : (raw.charAt(0) === "!" ? "web" : "files")
+  readonly property string mode: raw.charAt(0) === ">" ? "run" : (/^!q(\s|$)/i.test(raw) ? "ask" : (raw.charAt(0) === "!" ? "web" : "files"))
   readonly property var web: {
     var m = raw.match(/^!(\w+)\s*(.*)$/)
     if (!m) return null
@@ -121,6 +122,7 @@ Item {
       flags.contentY = Math.max(0, Math.min(Math.max(0, flags.contentHeight - flags.height), flags.contentY + dy * 120))
       return
     }
+    if (mode === "ask") { if (dx) oracle.step(dx); else oracle.scroll(dy); return }
     if (mode !== "files") return
     sel = Math.max(0, Math.min(files.length - 1, sel + dy))
     list.positionViewAtIndex(sel, ListView.Contain)
@@ -130,6 +132,8 @@ Item {
       if (command === "") return
       var cmd = command
       deck.dismiss(function() { deck.run(["xdg-terminal-exec", "bash", "-c", cmd + "; echo; read -n 1 -s -r -p '[ PRESS ANY KEY TO JACK OUT ]'"]) })
+    } else if (mode === "ask") {
+      oracle.activate()
     } else if (mode === "web") {
       if (!web || web.q === "") return
       var url = web.url
@@ -143,7 +147,7 @@ Item {
   // Command / web card.
   Surface {
     id: commandCard
-    visible: db.mode !== "files"
+    visible: db.mode === "run" || db.mode === "web"
     width: parent.width * 0.6
     height: db.mode === "run" ? 160 : 220
     accent: db.mode === "run" ? pal.yellow : pal.cyan
@@ -161,6 +165,15 @@ Item {
       Rectangle { width: parent.width; height: 1; color: pal.redLine }
       Caption { text: db.mode === "run" ? "RUNS IN A NEW TERMINAL  //  OUTPUT STAYS UNTIL YOU PRESS A KEY" : "OPENS IN YOUR BROWSER" }
     }
+  }
+
+  Ask {
+    id: oracle
+    anchors.fill: parent
+    deck: db.deck
+    active: db.mode === "ask"
+    visible: active
+    question: active ? db.raw.substring(2).trim() : ""
   }
 
   // What the command and each flag mean.

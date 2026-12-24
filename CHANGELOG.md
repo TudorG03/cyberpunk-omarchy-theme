@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `!q` in the deck asks a language model and shows the answer there. `Ctrl+←` / `Ctrl+→` switch between models from
+  Claude Code, Codex or any OpenAI-style server, and the next model takes over when one fails.
 - Typing `> command` in the deck explains the command and each of its flags from your manual pages, live,
   including pipes, combined flags and subcommands. A command without flags lists the ones it has.
 

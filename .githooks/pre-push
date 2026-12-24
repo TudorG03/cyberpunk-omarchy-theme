@@ -1,0 +1,11 @@
+#!/bin/bash
+# Checks every commit the remote doesn't have yet, tag messages included.
+status=0
+while read -r _ sha _ _; do
+  [[ $sha =~ ^0+$ ]] && continue
+  "$(dirname "$0")/scan" commits "$sha" --not "--remotes=$1" || status=1
+  if [[ $(git cat-file -t "$sha") == tag ]]; then
+    git cat-file tag "$sha" | gitleaks stdin --redact --no-banner --log-level error >&2 || { echo "BLOCKED: secret in a tag message" >&2; status=1; }
+  fi
+done
+exit "$status"

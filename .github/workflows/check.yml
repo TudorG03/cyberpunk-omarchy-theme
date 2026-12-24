@@ -13,9 +13,18 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: Install gitleaks
+        run: |
+          curl -fsSLo /tmp/gitleaks.tar.gz https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  /tmp/gitleaks.tar.gz" | sha256sum -c
+          sudo tar -xzf /tmp/gitleaks.tar.gz -C /usr/local/bin gitleaks
+      - name: Scan the whole history for secrets
+        run: gitleaks git --redact --no-banner --log-opts="--all" .
       - name: Install tools
         run: sudo apt-get update && sudo apt-get install -y shellcheck jq nodejs
       - name: Run ShellCheck
-        run: shellcheck -S warning install.sh uninstall.sh hooks/night-city hooks/night-city-greeting tests/check.sh tools/fetch-wallpapers tools/build-wallpapers tools/get-fonts theme/bin/*
+        run: shellcheck -S warning install.sh uninstall.sh hooks/night-city hooks/night-city-greeting tests/check.sh tests/hooks.sh .githooks/* tools/fetch-wallpapers tools/build-wallpapers tools/get-fonts theme/bin/*
       - name: Run repo checks
         run: tests/check.sh

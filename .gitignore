@@ -3,6 +3,13 @@
 *.log
 .DS_Store
 __pycache__/
+# Keys and logins.
+.env
+.env.*
+*.env
+*.pem
+*.key
+spotify-refresh
 # Community art is downloaded at install time, never committed.
 theme/backgrounds/0[1-9]-*.jpg
 theme/backgrounds/1[0-7]-*.jpg

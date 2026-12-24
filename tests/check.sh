@@ -41,6 +41,9 @@ fi
 # The deck's !q: streaming, fallback and privacy, with stand-ins for the real models.
 bash tests/ask.sh || status=1
 
+# The git hooks that keep secrets out of commits and pushes.
+bash tests/hooks.sh || status=1
+
 # Symlinks belong only in the cursor theme, where Xcursor aliases need them.
 [[ -z $(find . -path ./.git -prune -o -path ./icons -prune -o -type l -print) ]] || fail "symlinks outside icons/"
 

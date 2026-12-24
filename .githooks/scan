@@ -1,0 +1,47 @@
+#!/bin/bash
+# Refuses commits and pushes that hold secrets or personal details.
+#   scan staged              what is about to be committed
+#   scan commits REV...      commits given as git rev-list arguments
+# Needs gitleaks, and refuses when it is missing. Enable with: git config core.hooksPath .githooks
+set -uo pipefail
+mode=$1; shift
+bad=0
+report() { echo "BLOCKED: $*" >&2; bad=1; }
+command -v gitleaks >/dev/null || { echo "BLOCKED: gitleaks is not installed, so nothing could be checked." >&2; exit 1; }
+
+work=$(mktemp -d); trap 'rm -rf "$work"' EXIT
+if [[ $mode == staged ]]; then
+  git diff --cached --text --no-ext-diff --no-textconv --no-color >"$work/patch" || exit 1
+  git diff --cached --name-only --diff-filter=d >"$work/names" || exit 1
+  git var GIT_AUTHOR_IDENT >"$work/text" || exit 1
+  git var GIT_COMMITTER_IDENT >>"$work/text" || exit 1
+else
+  # -m shows merges against each parent, so changes made only in a merge are seen too.
+  git log -m -p --text --no-ext-diff --no-textconv --no-color --format= "$@" >"$work/patch" || exit 1
+  git log -m --name-only --diff-filter=d --format= "$@" >"$work/names" || exit 1
+  git log --format='%an <%ae>%n%cn <%ce>%n%B' "$@" >"$work/text" || exit 1
+fi
+# Only what is added counts; removing a leak must stay possible.
+grep -a '^+' "$work/patch" | grep -av '^+++ ' | cut -c2- >>"$work/text"
+
+gitleaks stdin --redact --no-banner --log-level error <"$work/text" >&2 || report "gitleaks found a secret"
+
+names=$(grep -iE '(^|/)(\.env(\..*)?|[^/]*\.(env|pem|key|p12|pfx|kdbx)|id_(rsa|ed25519|ecdsa)|auth\.json|credentials[^/]*|spotify-refresh|\.netrc)$' "$work/names" | sort -u)
+[[ -z $names ]] || report "files that usually hold secrets: $names"
+
+personal=$(grep -aoE '/home/[a-z][a-z0-9_-]*|/Users/[A-Za-z][A-Za-z0-9_-]*|/tmp/[c]laude|[A-Za-z0-9._%+-]+@(gmail|outlook|hotmail|yahoo|proton)[A-Za-z.]*|192\.168\.[0-9]+\.[0-9]+' "$work/text" | sort -u | head -5)
+[[ -z $personal ]] || report "personal paths, addresses or IPs: $personal"
+
+# The real keys this theme uses on this machine, whatever they look like. Never printed.
+config=${XDG_CONFIG_HOME:-$HOME/.config}/omarchy
+for file in "$config/spotify.env" "$config/deck-models.env" "$HOME/.local/state/night-city-omarchy/spotify-refresh"; do
+  [[ -f $file ]] || continue
+  while IFS= read -r value || [[ -n $value ]]; do
+    value=${value#export }; [[ $value =~ ^[A-Za-z_][A-Za-z0-9_]*= ]] && value=${value#*=}
+    value=${value//[\"\' ]/}
+    (( ${#value} >= 12 )) && grep -aqF -f <(printf '%s\n' "$value") "$work/text" && report "a key from ${file##*/}"
+  done <"$file"
+done
+
+(( bad == 0 )) || echo "Nothing was sent. Take it out, amending any commit that has it, and try again." >&2
+exit "$bad"
